@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "timezone": "Europe/London",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 0,
+  "description": [
+    "Pins inside the actions, and the actions this repo's own CI uses.",
+    "A bump to a pin inside an action changes what consumers get, so its PR also needs a",
+    "VERSION bump and a CHANGELOG.md entry before it can merge; CI's release check fails",
+    "until it has them."
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "An input default annotated with a `# renovate:` comment on the line above.",
+      "managerFilePatterns": ["/(^|/)action\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*default: \"(?<currentValue>[^\"]+)\""
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "TruffleHog tags releases v1.2.3; the input holds 1.2.3, which the download URL needs.",
+      "matchDepNames": ["trufflesecurity/trufflehog"],
+      "extractVersion": "^v(?<version>.*)$"
+    }
+  ]
+}

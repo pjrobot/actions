@@ -1,0 +1,48 @@
+name: CI
+
+# verify ──▶ release (push to main only)
+#
+# verify tests every action, runs the secret-scan action on this repository, and checks the
+# release rule. release then tags v<VERSION> if it is new; see README.md, "Releasing".
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A merge fires `pull_request` and `push` on the same tree; serialise rather than cancel, so a
+# release is never killed half-way.
+concurrency:
+  group: actions-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: docker
+    timeout-minutes: 15
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v7
+        with:
+          # The secret scan reads the whole history, and the release check compares against tags.
+          fetch-depth: 0
+      - name: Syntax-check the scripts
+        run: for f in */*.sh scripts/*.sh tests/*.sh; do bash -n "$f"; done
+      - name: Test secret-scan
+        run: bash tests/secret-scan.sh
+      # This repository's own secret scan, through the action as a consumer calls it.
+      - name: Secret scan
+        uses: ./secret-scan
+      - name: What a merge would release
+        run: scripts/release.sh check
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: docker
+    timeout-minutes: 5
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag the version if it is new
+        run: scripts/release.sh tag

@@ -1,0 +1,32 @@
+name: Secret scan
+description: >-
+  Scan a git repository's whole history with a pinned TruffleHog, and fail when it finds a
+  live secret.
+
+inputs:
+  version:
+    description: TruffleHog version to install, without the leading v.
+    required: false
+    # renovate: datasource=github-releases depName=trufflesecurity/trufflehog
+    default: "3.100.0"
+  results:
+    description: >-
+      Which results fail the scan, as TruffleHog's --results takes them. The default fails on
+      secrets that verified as live, and on secrets whose verification errored.
+    required: false
+    default: verified,unknown
+  path:
+    description: Path of the repository to scan. It must be a full clone, not a shallow one.
+    required: false
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Scan the whole history
+      shell: bash
+      env:
+        TRUFFLEHOG_VERSION: ${{ inputs.version }}
+        TRUFFLEHOG_RESULTS: ${{ inputs.results }}
+        SCAN_PATH: ${{ inputs.path }}
+      run: bash "${{ github.action_path }}/scan.sh"
