@@ -5,6 +5,8 @@
 #   TRUFFLEHOG_VERSION   version to install, without the leading v (required)
 #   TRUFFLEHOG_RESULTS   result types that fail the scan (default: verified,unknown)
 #   SCAN_PATH            repository to scan (default: .)
+#   TRUFFLEHOG_BASELINE  file of accepted finding fingerprints, relative to SCAN_PATH
+#                        (default: .trufflehog-baseline, used if present; empty for none)
 #   TRUFFLEHOG_BASE_URL  where releases are downloaded from (default: GitHub releases)
 #
 # Whole history rather than the pushed range: it is more coverage, it needs nothing from the
@@ -12,9 +14,14 @@
 # dominates a run, not the scan.
 set -euo pipefail
 
+cleanup=()
+trap 'rm -rf "${cleanup[@]}"' EXIT
+
 version="${TRUFFLEHOG_VERSION:?TRUFFLEHOG_VERSION is required}"
 results="${TRUFFLEHOG_RESULTS:-verified,unknown}"
 repo="${SCAN_PATH:-.}"
+default_baseline=".trufflehog-baseline"
+baseline="${TRUFFLEHOG_BASELINE-$default_baseline}"
 base_url="${TRUFFLEHOG_BASE_URL:-https://github.com/trufflesecurity/trufflehog/releases/download}"
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -52,7 +59,7 @@ fetch() {
 
 if [ ! -x "$bin" ]; then
   work="$(mktemp -d)"
-  trap 'rm -rf "$work"' EXIT
+  cleanup+=("$work")
   archive="trufflehog_${version}_linux_${arch}.tar.gz"
   sums="trufflehog_${version}_checksums.txt"
 
@@ -72,8 +79,85 @@ fi
 
 "$bin" --version
 
+# A finding is identified by a fingerprint: the sha256 of its detector name and raw result, as
+# TruffleHog's JSON prints them. It doesn't depend on the commit, file or line, so a test
+# credential copied into several commits is one entry, and the baseline holds no secret.
+fingerprint() {
+  printf '%s\n%s\n%s' "$1" "$2" "$3" | sha256sum | cut -d' ' -f1
+}
+
+# The value of a string field in one line of TruffleHog's JSON, still JSON-escaped, which is
+# all a fingerprint needs. Empty when the field is absent.
+json_str() {
+  grep -oE "\"$1\":\"([^\"\\\\]|\\\\.)*\"" <<< "$2" | head -1 | sed -E "s/^\"$1\":\"//; s/\"\$//" || true
+}
+
+# Fingerprints already reviewed and accepted, one per line; anything after # is a comment.
+declare -A accepted=()
+if [ -n "$baseline" ]; then
+  if [ -f "$repo/$baseline" ]; then
+    while IFS= read -r entry; do
+      entry="${entry%%#*}"
+      entry="${entry//[[:space:]]/}"
+      [ -z "$entry" ] && continue
+      if [[ ! "$entry" =~ ^[0-9a-f]{64}$ ]]; then
+        echo "::error::$baseline has a line that is not a sha256 fingerprint: $entry"
+        exit 1
+      fi
+      accepted[$entry]=1
+    done < "$repo/$baseline"
+    echo "Baseline: ${#accepted[@]} accepted finding(s) from $baseline"
+  elif [ "$baseline" != "$default_baseline" ]; then
+    echo "::error::baseline file $baseline does not exist in $repo"
+    exit 1
+  fi
+fi
+
+findings="$(mktemp)"
+cleanup+=("$findings")
 # --no-update stops the binary updating itself, which would defeat the pin.
 "$bin" git "file://$(cd "$repo" && pwd)" \
   --results="$results" \
-  --fail \
-  --no-update
+  --json \
+  --no-update > "$findings"
+
+declare -A seen=() listed=()
+new=()
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  detector="$(json_str DetectorName "$line")"
+  fp="$(fingerprint "$detector" "$(json_str Raw "$line")" "$(json_str RawV2 "$line")")"
+  file="$(json_str file "$line")"
+  commit="$(json_str commit "$line")"
+  lineno="$(grep -oE '"line":[0-9]+' <<< "$line" | head -1 | cut -d: -f2 || true)"
+  verified="unverified"
+  grep -q '"Verified":true' <<< "$line" && verified="VERIFIED LIVE"
+  problem="$(json_str VerificationError "$line")"
+  where="$file:${lineno:-?} in ${commit:0:12}"
+  if [ -n "${accepted[$fp]:-}" ]; then
+    echo "accepted  $detector at $where (baseline $fp)"
+    seen[$fp]=1
+  else
+    echo "::error::$detector secret ($verified${problem:+, verification failed: $problem}) at $where"
+    # One line per fingerprint, naming the first file it was found in.
+    if [ -z "${listed[$fp]:-}" ]; then
+      listed[$fp]=1
+      new+=("$fp  # $detector, $file")
+    fi
+  fi
+done < "$findings"
+
+for fp in "${!accepted[@]}"; do
+  [ -z "${seen[$fp]:-}" ] && echo "note: baseline entry $fp no longer matches any finding; it can be removed"
+done
+
+if [ "${#new[@]}" -gt 0 ]; then
+  echo
+  echo "${#new[@]} finding(s) not in the baseline. Rotate anything real. A finding reviewed and"
+  echo "found harmless (a test credential, say) can be accepted by adding its line to ${baseline:-$default_baseline}:"
+  echo
+  printf '%s\n' "${new[@]}"
+  # TruffleHog's own exit status for "found something", so callers see the same code as --fail.
+  exit 183
+fi
+echo "No findings outside the baseline."

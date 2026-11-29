@@ -19,6 +19,13 @@ inputs:
     description: Path of the repository to scan. It must be a full clone, not a shallow one.
     required: false
     default: .
+  baseline:
+    description: >-
+      File of reviewed findings to accept, one fingerprint per line, relative to `path`. The
+      default file is used when it exists. A failing scan prints the line to add for each new
+      finding. Empty for no baseline.
+    required: false
+    default: .trufflehog-baseline
 
 runs:
   using: composite
@@ -29,4 +36,5 @@ runs:
         TRUFFLEHOG_VERSION: ${{ inputs.version }}
         TRUFFLEHOG_RESULTS: ${{ inputs.results }}
         SCAN_PATH: ${{ inputs.path }}
+        TRUFFLEHOG_BASELINE: ${{ inputs.baseline }}
       run: bash "${{ github.action_path }}/scan.sh"

@@ -37,6 +37,25 @@ takes longer.
 | `version` | the version this release pins | TruffleHog version, without the `v` |
 | `results` | `verified,unknown` | Result types that fail the job: secrets verified as live, and secrets whose verification errored |
 | `path` | `.` | Repository to scan |
+| `baseline` | `.trufflehog-baseline` | File of reviewed findings to accept, relative to `path`. The default is used only if it exists; an empty value turns it off |
+
+#### Accepting a reviewed finding
+
+A finding in history can't be removed without rewriting commits, and some are harmless: a
+test database URL, say, which TruffleHog tries to log in with and can't reach from the runner,
+so its verification errors and counts as `unknown`. List it in a baseline instead. A failing
+scan prints a line for each new finding:
+
+```text
+8f407b81cda64950fb4092183f5fd3c34427c70d0917a3cb3b71fb565c948dc8  # Postgres, server/env.test.ts
+```
+
+Review it, rotate it if it is real, and add the line to `.trufflehog-baseline` at the root of
+the repo. The fingerprint is the sha256 of the detector name and the raw result, so the file
+holds no secret, and the same credential in several commits is one entry. Any other finding
+still fails. An entry that no longer matches anything is reported, so the file can be pruned.
+
+For a new line in a change, a `# trufflehog:ignore` comment on the line itself is simpler.
 
 The download is retried on a dropped connection or a server error, with an overall time limit.
 It is then checked against the release's `checksums.txt`. Any failure after that is fatal:

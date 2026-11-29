@@ -95,6 +95,50 @@ else
   fail "a corrupted download is fatal, at the checksum"; cat "$tmp/badsum.log"
 fi
 
+# 6. A finding in the baseline is accepted, and the scan passes. The failing run in case 2
+# printed the line to add; that line is the baseline.
+grep -E '^[0-9a-f]{64}  # ' "$tmp/leaky.log" > "$leaky/.trufflehog-baseline" || true
+commit "$leaky" "accept the old key"
+if [ ! -s "$leaky/.trufflehog-baseline" ]; then
+  fail "a failing scan prints the baseline line for its finding"; cat "$tmp/leaky.log"
+elif SCAN_PATH="$leaky" TRUFFLEHOG_RESULTS=verified,unknown,unverified bash "$scan" > "$tmp/accepted.log" 2>&1 &&
+  grep -q "^accepted " "$tmp/accepted.log"; then
+  pass "a finding in the baseline is accepted"
+else
+  fail "a finding in the baseline is accepted"; cat "$tmp/accepted.log"
+fi
+
+# 7. A new finding still fails when a baseline exists.
+ssh-keygen -q -t ed25519 -N '' -C '' -f "$leaky/second_key" > /dev/null
+commit "$leaky" "add another key"
+status=0
+SCAN_PATH="$leaky" TRUFFLEHOG_RESULTS=verified,unknown,unverified bash "$scan" > "$tmp/second.log" 2>&1 || status=$?
+if [ "$status" -eq 183 ] && grep -q "^accepted " "$tmp/second.log" && grep -q "1 finding(s) not in the baseline" "$tmp/second.log"; then
+  pass "a new finding fails despite the baseline"
+else
+  fail "a new finding fails despite the baseline (exit $status)"; cat "$tmp/second.log"
+fi
+
+# 8. An entry that is not a fingerprint is refused rather than ignored.
+echo "not-a-fingerprint" > "$clean/.trufflehog-baseline"
+commit "$clean" "bad baseline"
+if SCAN_PATH="$clean" bash "$scan" > "$tmp/badbase.log" 2>&1; then
+  fail "a malformed baseline is refused"
+elif grep -q "not a sha256 fingerprint" "$tmp/badbase.log"; then
+  pass "a malformed baseline is refused"
+else
+  fail "a malformed baseline is refused, naming the reason"; cat "$tmp/badbase.log"
+fi
+
+# 9. A baseline named explicitly must exist; only the default may be absent.
+if SCAN_PATH="$leaky" TRUFFLEHOG_BASELINE=missing-file bash "$scan" > "$tmp/nobase.log" 2>&1; then
+  fail "a missing named baseline is refused"
+elif grep -q "does not exist" "$tmp/nobase.log"; then
+  pass "a missing named baseline is refused"
+else
+  fail "a missing named baseline is refused, naming the reason"; cat "$tmp/nobase.log"
+fi
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failed"
   exit 1
