@@ -3,6 +3,10 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.3.1
+
+- `secret-scan`: TruffleHog 3.100.1.
+
 ## 0.3.0
 
 - `release`: new. The version in a file is the release. `check` says what a merge would
