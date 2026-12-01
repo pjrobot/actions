@@ -21,5 +21,5 @@ Generic composite actions, released together by tag. Read README.md first.
 
 ```sh
 bash tests/secret-scan.sh
-scripts/release.sh check
+bash tests/release.sh
 ```

@@ -3,6 +3,14 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.3.0
+
+- `release`: new. The version in a file is the release. `check` says what a merge would
+  release, and fails when shipped files (git pathspecs) changed without a version bump, when
+  the version is lower than the latest release, or when a new version has no changelog entry.
+  `tag` pushes the tag once. A tag prefix lets several packages in one repository have their
+  own versions. This repository now releases itself with it.
+
 ## 0.2.0
 
 - `secret-scan`: a baseline of reviewed findings. A committed `.trufflehog-baseline` (or the

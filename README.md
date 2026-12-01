@@ -6,6 +6,7 @@ under one version. Each action does one job and assumes nothing about the reposi
 | Action | What |
 | --- | --- |
 | [`secret-scan`](secret-scan/action.yml) | Scan a repository's whole history with a pinned TruffleHog, and fail when it finds a live secret |
+| [`release`](release/action.yml) | Treat the version in a file as the release: check each change against it, and tag it once on merge |
 
 ## Using an action
 
@@ -62,17 +63,79 @@ It is then checked against the release's `checksums.txt`. Any failure after that
 the scan is never skipped. Runs on `amd64` and `arm64` Linux runners with `bash`, `git`,
 `curl`, `tar` and `sha256sum`.
 
+### `release`
+
+A release is a version bump merged to the default branch. There is no release command and no
+bot: the job's own token pushes the tag.
+
+```yaml
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: docker
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v7
+        with:
+          fetch-depth: 0   # the check compares against tags
+      # ... the repository's own tests ...
+      - uses: https://github.com/pjrobot/actions/release@v0.3.0
+        with:
+          mode: check
+          shipped: |
+            .
+            :(exclude)tests
+            :(exclude)*.md
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: docker
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: https://github.com/pjrobot/actions/release@v0.3.0
+        with:
+          mode: tag
+```
+
+`check` passes when the version's tag exists and no shipped file changed since it, or when
+the version is new, not lower than the latest release, and has a `## <version>` heading in the
+changelog. Otherwise it fails and says why. `tag` pushes the tag if it does not exist yet and
+does nothing otherwise, so a re-run is safe. A tag is never moved.
+
+| Input | Default | |
+| --- | --- | --- |
+| `mode` | required | `check` or `tag` |
+| `shipped` | `.` | Git pathspecs, one per line, of the files a consumer receives. Use `:(exclude)` for what needs no bump |
+| `version-file` | `VERSION` | File holding the version, like `1.2.3` |
+| `changelog` | `CHANGELOG.md` | Must have a `## <version>` heading for a new version |
+| `tag-prefix` | `v` | The tag is the prefix and the version. Give each package in a repository its own prefix, version file and changelog to version them separately |
+
+Outputs: `version`, `tag`, and `release`, which is `true` when the tag is new (with `check`, a
+merge would release it; with `tag`, it was just pushed). A publish step can run on
+`steps.<id>.outputs.release == 'true'`.
+
+The job's automatic token must be allowed to push tags. Run both modes on a full clone; a
+shallow one is refused. Needs `bash` and `git`.
+
 ## Releasing
 
 A release is a `VERSION` bump merged to `main`. There is no release command.
+
+This repository releases itself with the `release` action.
 
 1. In the PR that changes an action, bump `VERSION` following semver, and add an entry at the
    top of `CHANGELOG.md`:
    - **patch** for a fix, including a bump of a pinned tool
    - **minor** for a new action or input
    - **major** for anything a caller has to change
-2. CI's `verify` job ends with `scripts/release.sh check`. It says what a merge would release,
-   and fails if a shipped file (anything in a directory with an `action.yml`) changed without a
+2. CI's `verify` job ends with the `release` action's `check`. It says what a merge would
+   release, and fails if a shipped file (anything in an action's directory) changed without a
    bump.
 3. On the push to `main`, the `release` job tags `v<VERSION>` if the tag does not exist yet.
    A tag is never moved or reused.
@@ -83,7 +146,7 @@ A change to tests, docs or CI needs no bump.
 
 ```sh
 bash tests/secret-scan.sh     # needs network access to download TruffleHog
-scripts/release.sh check      # what a merge would release
+bash tests/release.sh         # needs only git
 ```
 
 ## License

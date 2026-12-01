@@ -1,0 +1,60 @@
+name: Release
+description: >-
+  Treat the version in a file as the release. `check` says what a merge would release, and
+  fails when shipped files changed without a version bump. `tag` tags the version once.
+
+inputs:
+  mode:
+    description: >-
+      `check` on every PR and push: say what a merge would release, and fail if shipped files
+      changed without a bump, if the version is lower than the latest release, or if a new
+      version has no changelog entry. `tag` on the default branch: push the tag if it does not
+      exist yet, and do nothing otherwise.
+    required: true
+  shipped:
+    description: >-
+      Git pathspecs, one per line, of the files a consumer receives. A change to them needs a
+      version bump. Exclude what needs none, such as `:(exclude)tests`.
+    required: false
+    default: .
+  version-file:
+    description: File holding the version, like 1.2.3.
+    required: false
+    default: VERSION
+  changelog:
+    description: Changelog that must have a `## <version>` heading for each new version.
+    required: false
+    default: CHANGELOG.md
+  tag-prefix:
+    description: >-
+      Prefix of the tag; the tag is the prefix and the version. Give each package in a
+      repository its own prefix to version them separately.
+    required: false
+    default: v
+
+outputs:
+  version:
+    description: The version in the version file.
+    value: ${{ steps.release.outputs.version }}
+  tag:
+    description: The tag for that version.
+    value: ${{ steps.release.outputs.tag }}
+  release:
+    description: >-
+      `true` when the tag is new: with `check`, a merge would release it; with `tag`, it was
+      just pushed.
+    value: ${{ steps.release.outputs.release }}
+
+runs:
+  using: composite
+  steps:
+    - name: Release
+      id: release
+      shell: bash
+      env:
+        RELEASE_MODE: ${{ inputs.mode }}
+        RELEASE_SHIPPED: ${{ inputs.shipped }}
+        RELEASE_VERSION_FILE: ${{ inputs.version-file }}
+        RELEASE_CHANGELOG: ${{ inputs.changelog }}
+        RELEASE_TAG_PREFIX: ${{ inputs.tag-prefix }}
+      run: bash "${{ github.action_path }}/release.sh"
