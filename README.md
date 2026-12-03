@@ -7,6 +7,7 @@ under one version. Each action does one job and assumes nothing about the reposi
 | --- | --- |
 | [`secret-scan`](secret-scan/action.yml) | Scan a repository's whole history with a pinned TruffleHog, and fail when it finds a live secret |
 | [`release`](release/action.yml) | Treat the version in a file as the release: check each change against it, and tag it once on merge |
+| [`setup-docker-cli`](setup-docker-cli/action.yml) | Install a pinned Docker CLI and buildx from checksum-verified downloads, cached between jobs |
 
 ## Using an action
 
@@ -26,6 +27,35 @@ jobs:
 
 Pin an exact tag, not a branch. Renovate's github-actions manager sees new tags and opens the
 bump PRs.
+
+### `setup-docker-cli`
+
+For a job that talks to a Docker engine it does not run itself, such as a Docker-in-Docker
+sidecar, and whose image has no `docker`. It installs only the CLI; pointing it at an engine
+(`DOCKER_HOST`) is the caller's business.
+
+```yaml
+      - uses: https://github.com/pjrobot/actions/setup-docker-cli@v0.4.0
+        with:
+          version: 29.10.1          # renovate: datasource=docker depName=docker
+          buildx-version: 0.38.2
+          cache-dir: /mnt/cache/docker-cli
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `version` | (required) | Docker CLI version, as in download.docker.com's static builds |
+| `sha256` | empty | sha256 of the static archive, for a release with no published `.sha256` file (older ones). Empty uses the published file |
+| `buildx-version` | empty | buildx plugin version, without the `v`. Empty for no buildx |
+| `cache-dir` | empty | Directory that keeps verified downloads between jobs. Empty keeps them for this job only |
+
+The archive is checked against Docker's published `.sha256` (or the pinned `sha256`), and
+buildx against its release's `checksums.txt`. With a `cache-dir` the downloads are kept there
+as published and checked again every time they are used, so a damaged or altered file in a
+shared cache is downloaded again, never run; once a version is cached, a job needs no network
+for it. A download is renamed into the cache only once verified, so jobs filling it at once
+are safe. `docker` goes on `PATH` for the job's later steps, and buildx into the user's CLI
+plugin directory; no system directory is touched.
 
 ### `secret-scan`
 

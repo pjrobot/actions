@@ -3,6 +3,13 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.4.0
+
+- `setup-docker-cli`: new. Installs a pinned Docker CLI, and optionally the buildx plugin,
+  from checksum-verified downloads, putting `docker` on `PATH` for later steps. Given a
+  `cache-dir` that outlives the job, it keeps the downloads there and needs no network once a
+  version is cached; every cached file is checked again each time it is used.
+
 ## 0.3.1
 
 - `secret-scan`: TruffleHog 3.100.1.

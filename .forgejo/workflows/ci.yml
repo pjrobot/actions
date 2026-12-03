@@ -39,6 +39,8 @@ jobs:
         run: bash tests/secret-scan.sh
       - name: Test release
         run: bash tests/release.sh
+      - name: Test setup-docker-cli
+        run: bash tests/setup-docker-cli.sh
       # This repository's own secret scan, through the action as a consumer calls it.
       - name: Secret scan
         uses: ./secret-scan
