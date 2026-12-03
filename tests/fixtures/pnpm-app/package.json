@@ -1,0 +1,6 @@
+{
+  "name": "setup-pnpm-fixture",
+  "private": true,
+  "description": "A project with no dependencies, for CI to run setup-pnpm on as a consumer would.",
+  "packageManager": "pnpm@11.18.0"
+}

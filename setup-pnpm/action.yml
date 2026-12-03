@@ -1,0 +1,49 @@
+name: Set up pnpm
+description: >-
+  Set up Node from a version file, enable the pnpm that package.json's packageManager pins
+  (through corepack), restore the pnpm store from cache, and install the lockfile.
+
+inputs:
+  working-directory:
+    description: Directory holding package.json, pnpm-lock.yaml and the Node version file.
+    required: false
+    default: .
+  node-version-file:
+    description: Node version file, relative to working-directory.
+    required: false
+    default: .node-version
+  install:
+    description: >-
+      "true" to run `pnpm install --frozen-lockfile`; "false" to stop after setting up, for a
+      job that installs in its own way.
+    required: false
+    default: "true"
+
+outputs:
+  store-path:
+    description: The pnpm store directory, which the cache step restores and saves.
+    value: ${{ steps.pnpm.outputs.store-path }}
+
+# The only action here that calls others: setup-node and cache are actions, not commands, so
+# they are steps in this file. What this action itself decides is in setup.sh.
+runs:
+  using: composite
+  steps:
+    - uses: https://data.forgejo.org/actions/setup-node@v7
+      with:
+        node-version-file: ${{ inputs.working-directory }}/${{ inputs.node-version-file }}
+    - id: pnpm
+      name: Enable the pinned pnpm
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: bash "${{ github.action_path }}/setup.sh"
+    - uses: https://data.forgejo.org/actions/cache@v4
+      with:
+        path: ${{ steps.pnpm.outputs.store-path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles(format('{0}/pnpm-lock.yaml', inputs.working-directory)) }}
+        restore-keys: pnpm-store-${{ runner.os }}-
+    - name: Install
+      if: inputs.install == 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: pnpm install --frozen-lockfile

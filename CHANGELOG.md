@@ -3,6 +3,13 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.5.0
+
+- `setup-pnpm`: new. Sets up Node from a version file, enables the pnpm that `package.json`'s
+  `packageManager` pins (through corepack, refusing a missing or inexact pin), restores and
+  saves the pnpm store with the cache action, and runs `pnpm install --frozen-lockfile`
+  unless `install: "false"`. Output: `store-path`.
+
 ## 0.4.0
 
 - `setup-docker-cli`: new. Installs a pinned Docker CLI, and optionally the buildx plugin,

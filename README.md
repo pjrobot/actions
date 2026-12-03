@@ -7,6 +7,7 @@ under one version. Each action does one job and assumes nothing about the reposi
 | --- | --- |
 | [`secret-scan`](secret-scan/action.yml) | Scan a repository's whole history with a pinned TruffleHog, and fail when it finds a live secret |
 | [`release`](release/action.yml) | Treat the version in a file as the release: check each change against it, and tag it once on merge |
+| [`setup-pnpm`](setup-pnpm/action.yml) | Set up Node and the pnpm `package.json` pins, restore the pnpm store from cache, and install the lockfile |
 | [`setup-docker-cli`](setup-docker-cli/action.yml) | Install a pinned Docker CLI and buildx from checksum-verified downloads, cached between jobs |
 
 ## Using an action
@@ -27,6 +28,32 @@ jobs:
 
 Pin an exact tag, not a branch. Renovate's github-actions manager sees new tags and opens the
 bump PRs.
+
+### `setup-pnpm`
+
+For any job that needs a pnpm project's dependencies. It replaces the setup-node, corepack,
+store-path, cache and install steps a job otherwise repeats.
+
+```yaml
+      - uses: https://data.forgejo.org/actions/checkout@v7
+      - uses: https://github.com/pjrobot/actions/setup-pnpm@v0.5.0
+      - run: pnpm lint
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `working-directory` | `.` | Directory holding `package.json`, `pnpm-lock.yaml` and the Node version file |
+| `node-version-file` | `.node-version` | Node version file, relative to `working-directory` |
+| `install` | `"true"` | `"false"` stops after setup, for a job that installs its own way |
+
+Node comes from the version file through `actions/setup-node`. pnpm comes from corepack, which
+reads `package.json`'s `packageManager`; the action refuses a project without an exact
+`pnpm@x.y.z` pin there, and fails if corepack hands it a different pnpm, so the lockfile is
+always read by the pnpm that wrote it. The pnpm store is restored and saved with
+`actions/cache`, keyed on the lockfile's hash, and the output `store-path` names it.
+
+It is the one action here that calls other actions (`setup-node`, `cache`), because those are
+actions rather than commands. Their pins are in `setup-pnpm/action.yml`.
 
 ### `setup-docker-cli`
 

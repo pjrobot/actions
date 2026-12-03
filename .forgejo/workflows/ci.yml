@@ -41,6 +41,25 @@ jobs:
         run: bash tests/release.sh
       - name: Test setup-docker-cli
         run: bash tests/setup-docker-cli.sh
+      - name: Test setup-pnpm
+        run: bash tests/setup-pnpm.sh
+      # setup-pnpm through action.yml, as a consumer calls it, on a project with no dependencies:
+      # this is what proves the setup-node and cache steps it calls work on this runner.
+      - name: setup-pnpm on a fixture project
+        id: setup-pnpm
+        uses: ./setup-pnpm
+        with:
+          working-directory: tests/fixtures/pnpm-app
+      - name: setup-pnpm left a working pnpm and a store path
+        working-directory: tests/fixtures/pnpm-app
+        env:
+          STORE: ${{ steps.setup-pnpm.outputs.store-path }}
+        run: |
+          test "$(pnpm --version)" = 11.18.0
+          test -n "$STORE"
+          # The install ran against the lockfile (a fixture with no dependencies leaves no
+          # node_modules, so ask pnpm rather than look for one).
+          pnpm install --frozen-lockfile --offline
       # This repository's own secret scan, through the action as a consumer calls it.
       - name: Secret scan
         uses: ./secret-scan

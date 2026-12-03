@@ -15,6 +15,8 @@ Generic composite actions, released together by tag. Read README.md first.
 - **Each action keeps its logic in a script beside `action.yml`,** and has a test in `tests/`
   that runs the script against throwaway repos. `action.yml` only maps inputs to environment
   variables.
+  `setup-pnpm` also calls two actions (`setup-node`, `cache`) from its `action.yml`, since
+  they can't be scripted; what it decides itself is still in `setup.sh`.
 - **Downloads use bounded retries and a checksum check**, and a failure stays fatal.
 
 ## Commands
@@ -22,4 +24,6 @@ Generic composite actions, released together by tag. Read README.md first.
 ```sh
 bash tests/secret-scan.sh
 bash tests/release.sh
+bash tests/setup-docker-cli.sh
+bash tests/setup-pnpm.sh
 ```
