@@ -3,6 +3,14 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.6.0
+
+- `ssh-trigger`: new. Connects once with a private key to a host whose key is pinned in a
+  committed known_hosts file, sending no command, so a forced command on the server does the
+  work (a deploy, say). It checks the key's shape first and, if the value isn't an OpenSSH
+  private key, fails naming the secret with its line and byte counts, never its content. The
+  key lives in a file only the user can read, removed on exit.
+
 ## 0.5.0
 
 - `setup-pnpm`: new. Sets up Node from a version file, enables the pnpm that `package.json`'s

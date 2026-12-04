@@ -8,6 +8,7 @@ under one version. Each action does one job and assumes nothing about the reposi
 | [`secret-scan`](secret-scan/action.yml) | Scan a repository's whole history with a pinned TruffleHog, and fail when it finds a live secret |
 | [`release`](release/action.yml) | Treat the version in a file as the release: check each change against it, and tag it once on merge |
 | [`setup-pnpm`](setup-pnpm/action.yml) | Set up Node and the pnpm `package.json` pins, restore the pnpm store from cache, and install the lockfile |
+| [`ssh-trigger`](ssh-trigger/action.yml) | Connect once to a pinned host with a key, sending no command, for a server-side forced command such as a deploy |
 | [`setup-docker-cli`](setup-docker-cli/action.yml) | Install a pinned Docker CLI and buildx from checksum-verified downloads, cached between jobs |
 
 ## Using an action
@@ -54,6 +55,43 @@ always read by the pnpm that wrote it. The pnpm store is restored and saved with
 
 It is the one action here that calls other actions (`setup-node`, `cache`), because those are
 actions rather than commands. Their pins are in `setup-pnpm/action.yml`.
+
+### `ssh-trigger`
+
+For a deploy, or anything else a server does when it is asked to, where the server decides what
+runs. The key's `authorized_keys` entry on the server carries a `command=` (and `restrict`), so
+the key can do that one thing and nothing else, and the job has nothing to inject.
+
+```yaml
+  deploy:
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: docker
+    timeout-minutes: 20
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v7   # for the known_hosts file
+      - uses: https://github.com/pjrobot/actions/ssh-trigger@v0.6.0
+        with:
+          key: ${{ secrets.APP_DEPLOY_SSH_KEY }}
+          destination: app-deploy@203.0.113.10
+          known-hosts: .forgejo/known-hosts
+          key-name: APP_DEPLOY_SSH_KEY
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `key` | (required) | The OpenSSH private key, normally a secret |
+| `destination` | (required) | `user@host` |
+| `known-hosts` | (required) | A committed known_hosts file holding the host's key; the connection fails unless the host presents it |
+| `port` | `22` | SSH port |
+| `key-name` | `the SSH key` | What to call the key in an error, such as the secret's name |
+
+A secret that resolves to the wrong value (another secret, a public key, an empty string)
+makes ssh fail with `error in libcrypto`, which reads like a newline problem. So the key's
+shape is checked first, and a bad one fails with the secret's name and its line and byte
+counts, never its content. The key is written to a file only the user can read, removed when
+the step ends; ssh runs in batch mode, offers only that key, and sends no command. Its exit
+status is the step's.
 
 ### `setup-docker-cli`
 

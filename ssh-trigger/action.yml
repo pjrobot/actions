@@ -1,0 +1,39 @@
+name: SSH trigger
+description: >-
+  Connect once with a private key to a host whose key is pinned, sending no command: for a
+  server-side forced command (an authorized_keys `command=` entry) that does the work, such
+  as a deploy. Checks the key's shape first, and never prints it.
+
+inputs:
+  key:
+    description: The OpenSSH private key, normally from a secret.
+    required: true
+  destination:
+    description: user@host to connect to.
+    required: true
+  known-hosts:
+    description: >-
+      Path to a known_hosts file holding the host's key, committed in the calling repository.
+      The connection fails unless the host presents that key.
+    required: true
+  port:
+    description: SSH port.
+    required: false
+    default: "22"
+  key-name:
+    description: What to call the key in an error, such as the secret's name.
+    required: false
+    default: the SSH key
+
+runs:
+  using: composite
+  steps:
+    - name: Connect
+      shell: bash
+      env:
+        SSH_TRIGGER_KEY: ${{ inputs.key }}
+        SSH_TRIGGER_DESTINATION: ${{ inputs.destination }}
+        SSH_TRIGGER_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        SSH_TRIGGER_PORT: ${{ inputs.port }}
+        SSH_TRIGGER_KEY_NAME: ${{ inputs.key-name }}
+      run: bash "${{ github.action_path }}/trigger.sh"
