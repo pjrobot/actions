@@ -1,0 +1,37 @@
+name: Superseded
+description: >-
+  Say whether a pull request has moved on from the commit this run is testing, so the jobs
+  after it can be skipped. Outside a pull request, or when it can't tell, it says no.
+
+inputs:
+  pull-number:
+    description: The pull request's number. Defaults to the triggering pull request's.
+    required: false
+    default: ${{ github.event.pull_request.number }}
+  tested-sha:
+    description: The commit this run tests. Defaults to the triggering pull request's head.
+    required: false
+    default: ${{ github.event.pull_request.head.sha }}
+  remote:
+    description: >-
+      The git remote to ask, from a checkout of the repository (its credentials are what
+      reads a private one).
+    required: false
+    default: origin
+
+outputs:
+  superseded:
+    description: '"true" when the pull request''s head is a newer commit; "false" otherwise.'
+    value: ${{ steps.check.outputs.superseded }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      name: Has the pull request moved on?
+      shell: bash
+      env:
+        PULL_NUMBER: ${{ inputs.pull-number }}
+        TESTED_SHA: ${{ inputs.tested-sha }}
+        REMOTE: ${{ inputs.remote }}
+      run: bash "${{ github.action_path }}/check.sh"

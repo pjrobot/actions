@@ -3,6 +3,13 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.7.0
+
+- `superseded`: new. Says whether a pull request has moved on from the commit a run is
+  testing, by asking the remote for `refs/pull/<n>/head`, so the jobs after it can be skipped.
+  Outside a pull request, or when the lookup fails or the ref is missing, it answers `false`,
+  so the caller runs everything.
+
 ## 0.6.0
 
 - `ssh-trigger`: new. Connects once with a private key to a host whose key is pinned in a

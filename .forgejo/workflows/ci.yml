@@ -45,6 +45,20 @@ jobs:
         run: bash tests/setup-pnpm.sh
       - name: Test ssh-trigger
         run: bash tests/ssh-trigger.sh
+      - name: Test superseded
+        run: bash tests/superseded.sh
+      # superseded through action.yml, as a consumer calls it, against this repository's own
+      # pull request ref. Its answer depends on whether a newer push has landed, so only its
+      # shape is checked.
+      - name: superseded on this run
+        id: superseded
+        uses: ./superseded
+      - name: superseded answered true or false
+        env:
+          ANSWER: ${{ steps.superseded.outputs.superseded }}
+        run: |
+          echo "superseded=$ANSWER"
+          case "$ANSWER" in true | false) ;; *) exit 1 ;; esac
       # setup-pnpm through action.yml, as a consumer calls it, on a project with no dependencies:
       # this is what proves the setup-node and cache steps it calls work on this runner.
       - name: setup-pnpm on a fixture project

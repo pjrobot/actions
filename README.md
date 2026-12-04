@@ -8,6 +8,7 @@ under one version. Each action does one job and assumes nothing about the reposi
 | [`secret-scan`](secret-scan/action.yml) | Scan a repository's whole history with a pinned TruffleHog, and fail when it finds a live secret |
 | [`release`](release/action.yml) | Treat the version in a file as the release: check each change against it, and tag it once on merge |
 | [`setup-pnpm`](setup-pnpm/action.yml) | Set up Node and the pnpm `package.json` pins, restore the pnpm store from cache, and install the lockfile |
+| [`superseded`](superseded/action.yml) | Say whether a pull request has moved on from the commit under test, so a run nobody will merge can skip its work |
 | [`ssh-trigger`](ssh-trigger/action.yml) | Connect once to a pinned host with a key, sending no command, for a server-side forced command such as a deploy |
 | [`setup-docker-cli`](setup-docker-cli/action.yml) | Install a pinned Docker CLI and buildx from checksum-verified downloads, cached between jobs |
 
@@ -55,6 +56,44 @@ always read by the pnpm that wrote it. The pnpm store is restored and saved with
 
 It is the one action here that calls other actions (`setup-node`, `cache`), because those are
 actions rather than commands. Their pins are in `setup-pnpm/action.yml`.
+
+### `superseded`
+
+For a pipeline where a newer push makes a queued pull request run pointless, and the runner is
+too scarce to spend on it. A first job asks, and the jobs after it skip when the answer is yes:
+
+```yaml
+jobs:
+  preflight:
+    runs-on: docker
+    timeout-minutes: 5
+    outputs:
+      superseded: ${{ steps.check.outputs.superseded }}
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v7   # for the remote and its credentials
+      - id: check
+        uses: https://github.com/pjrobot/actions/superseded@v0.7.0
+
+  verify:
+    needs: preflight
+    if: needs.preflight.outputs.superseded != 'true'
+    # ...
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `pull-number` | the triggering pull request's | Pull request number |
+| `tested-sha` | the triggering pull request's head | The commit this run tests |
+| `remote` | `origin` | The remote to ask, from a checkout |
+
+It compares `git ls-remote <remote> refs/pull/<n>/head` with the commit under test, and says
+`true` only when the remote's head is positively a different commit. Outside a pull request,
+or when the lookup fails or the ref is missing, it says `false`, so any doubt runs everything.
+Test the output with `!= 'true'`, so a missing output runs too.
+
+Skipping whole jobs is safe here because required checks are read from the pull request's head
+commit, and that commit's own run reports them. Prefer this to `cancel-in-progress`: a
+cancelled run leaves a failure on its commit, and cancelling the wrong one can kill a deploy.
 
 ### `ssh-trigger`
 

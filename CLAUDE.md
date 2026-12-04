@@ -27,4 +27,5 @@ bash tests/release.sh
 bash tests/setup-docker-cli.sh
 bash tests/setup-pnpm.sh
 bash tests/ssh-trigger.sh
+bash tests/superseded.sh
 ```
