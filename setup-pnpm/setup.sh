@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
 # Enable the pnpm that package.json's packageManager pins, through corepack, and report the
-# store directory for the cache step.
+# store directory: the cache step's path, or the store kept in $STORE_DIR when that is set.
 #
 # Run in the directory holding package.json. Needs node (with corepack) on PATH, as
 # actions/setup-node leaves it. Writes `store-path` to GITHUB_OUTPUT.
+#
+# STORE_DIR, when set, must be an absolute path; it is created if missing. pnpm keeps one store
+# there for every lockfile, so the cache action, which saves a full copy per lockfile, is
+# skipped.
 #
 # It refuses a package.json without a pnpm packageManager pin: corepack would otherwise fetch
 # whatever pnpm it defaults to, and the lockfile could be read by a pnpm that didn't write it.
 set -euo pipefail
 shopt -s inherit_errexit
+
+store_dir="${STORE_DIR:-}"
+if [ -n "$store_dir" ] && [[ "$store_dir" != /* ]]; then
+  echo "::error::store-dir '${store_dir}' is not an absolute path"
+  exit 1
+fi
 
 if [ ! -f package.json ]; then
   echo "::error::no package.json in $(pwd)"
@@ -29,6 +39,11 @@ if [ "${pin%%+*}" != "$installed" ]; then
   exit 1
 fi
 
-store="$(pnpm store path --silent)"
+if [ -n "$store_dir" ]; then
+  mkdir -p "$store_dir"
+  store="$(pnpm store path --silent --store-dir "$store_dir")"
+else
+  store="$(pnpm store path --silent)"
+fi
 echo "node $(node --version), $installed, store $store"
 echo "store-path=$store" >> "${GITHUB_OUTPUT:-/dev/null}"

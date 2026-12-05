@@ -1,7 +1,8 @@
 name: Set up pnpm
 description: >-
   Set up Node from a version file, enable the pnpm that package.json's packageManager pins
-  (through corepack), restore the pnpm store from cache, and install the lockfile.
+  (through corepack), restore the pnpm store from cache (or keep it in a directory that
+  outlives the job), and install the lockfile.
 
 inputs:
   working-directory:
@@ -18,10 +19,19 @@ inputs:
       job that installs in its own way.
     required: false
     default: "true"
+  store-dir:
+    description: >-
+      Directory that keeps the pnpm store between jobs, such as a volume the runner mounts
+      into every job. Every lockfile shares the one store there, and the cache action is not
+      used. Empty to restore and save the store with the cache action, keyed on the lockfile.
+    required: false
+    default: ""
 
 outputs:
   store-path:
-    description: The pnpm store directory, which the cache step restores and saves.
+    description: >-
+      The pnpm store directory: store-dir when that is set, otherwise the one the cache step
+      restores and saves.
     value: ${{ steps.pnpm.outputs.store-path }}
 
 # The only action here that calls others: setup-node and cache are actions, not commands, so
@@ -36,8 +46,11 @@ runs:
       name: Enable the pinned pnpm
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        STORE_DIR: ${{ inputs.store-dir }}
       run: bash "${{ github.action_path }}/setup.sh"
-    - uses: https://data.forgejo.org/actions/cache@v4
+    - if: inputs.store-dir == ''
+      uses: https://data.forgejo.org/actions/cache@v4
       with:
         path: ${{ steps.pnpm.outputs.store-path }}
         key: pnpm-store-${{ runner.os }}-${{ hashFiles(format('{0}/pnpm-lock.yaml', inputs.working-directory)) }}
@@ -46,4 +59,6 @@ runs:
       if: inputs.install == 'true'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: pnpm install --frozen-lockfile
+      env:
+        STORE_DIR: ${{ inputs.store-dir }}
+      run: pnpm install --frozen-lockfile ${STORE_DIR:+--store-dir "$STORE_DIR"}

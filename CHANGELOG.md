@@ -3,6 +3,13 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.8.0
+
+- `setup-pnpm`: new input `store-dir`. When set, pnpm keeps its store in that directory (created
+  if missing, and refused unless absolute) and the cache action is skipped, so every lockfile
+  shares one store rather than each saving a full copy to the cache. `store-path` names the
+  store inside it. Without it, nothing changes.
+
 ## 0.7.0
 
 - `superseded`: new. Says whether a pull request has moved on from the commit a run is

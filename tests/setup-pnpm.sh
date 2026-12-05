@@ -28,6 +28,7 @@ cat > "$bin/pnpm" <<'STUB'
 case "$*" in
   --version) echo "$FAKE_PNPM_VERSION" ;;
   "store path --silent") echo "/fake/store" ;;
+  "store path --silent --store-dir "*) echo "$5/v11" ;;
   *) echo "unexpected pnpm $*" >&2; exit 2 ;;
 esac
 STUB
@@ -44,7 +45,8 @@ run() {
   export COREPACK_LOG="$dir/corepack.log"
   : > "$COREPACK_LOG"
   set +e
-  out="$(cd "$dir" && PATH="$bin:$PATH" FAKE_PNPM_VERSION="$3" GITHUB_OUTPUT="$gh_out" bash "$setup" 2>&1)"
+  out="$(cd "$dir" && PATH="$bin:$PATH" FAKE_PNPM_VERSION="$3" GITHUB_OUTPUT="$gh_out" \
+    STORE_DIR="${STORE_DIR:-}" bash "$setup" 2>&1)"
   local status=$?
   set -e
   return $status
@@ -92,6 +94,20 @@ if ! run mismatch '{"packageManager":"pnpm@11.18.0"}' 10.0.0 && grep -q "corepac
   pass "a pnpm that doesn't match the pin fails, with no store path"
 else
   fail "a pnpm that doesn't match the pin fails, with no store path: $out"
+fi
+
+if STORE_DIR="$tmp/kept/store" run kept '{"packageManager":"pnpm@11.18.0"}' 11.18.0 \
+  && grep -qx "store-path=$tmp/kept/store/v11" "$gh_out" && [ -d "$tmp/kept/store" ]; then
+  pass "store-dir is created, and the store inside it is the output"
+else
+  fail "store-dir is created, and the store inside it is the output: $out"
+fi
+
+if ! STORE_DIR="relative/store" run relative '{"packageManager":"pnpm@11.18.0"}' 11.18.0 \
+  && grep -q "not an absolute path" <<<"$out" && ! grep -q store-path "$gh_out"; then
+  pass "a relative store-dir is refused"
+else
+  fail "a relative store-dir is refused: $out"
 fi
 
 if [ "$failures" -ne 0 ]; then

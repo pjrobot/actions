@@ -47,12 +47,21 @@ store-path, cache and install steps a job otherwise repeats.
 | `working-directory` | `.` | Directory holding `package.json`, `pnpm-lock.yaml` and the Node version file |
 | `node-version-file` | `.node-version` | Node version file, relative to `working-directory` |
 | `install` | `"true"` | `"false"` stops after setup, for a job that installs its own way |
+| `store-dir` | `""` | Directory that keeps the pnpm store between jobs, in place of the cache action |
 
 Node comes from the version file through `actions/setup-node`. pnpm comes from corepack, which
 reads `package.json`'s `packageManager`; the action refuses a project without an exact
 `pnpm@x.y.z` pin there, and fails if corepack hands it a different pnpm, so the lockfile is
 always read by the pnpm that wrote it. The pnpm store is restored and saved with
 `actions/cache`, keyed on the lockfile's hash, and the output `store-path` names it.
+
+Each new lockfile hash saves another full copy of the store, so a repository whose lockfile
+changes often (dependency update branches, say) fills a cache server quickly. On a runner that
+mounts a persistent directory into every job, set `store-dir` to a path on it instead: pnpm
+keeps one store there for every lockfile, adding only the packages it hasn't seen, and the
+cache action is skipped. The path must be absolute; it is created if missing. pnpm copies
+packages from it rather than hard-linking them when it is on another filesystem, which is
+still faster than downloading them.
 
 It is the one action here that calls other actions (`setup-node`, `cache`), because those are
 actions rather than commands. Their pins are in `setup-pnpm/action.yml`.

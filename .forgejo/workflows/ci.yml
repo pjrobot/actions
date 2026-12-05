@@ -76,6 +76,23 @@ jobs:
           # The install ran against the lockfile (a fixture with no dependencies leaves no
           # node_modules, so ask pnpm rather than look for one).
           pnpm install --frozen-lockfile --offline
+      # The same with store-dir, which skips the cache action and passes the directory to pnpm.
+      # A path under RUNNER_TEMP stands in for a volume the runner mounts into every job.
+      - name: setup-pnpm with a kept store
+        id: setup-pnpm-kept
+        uses: ./setup-pnpm
+        with:
+          working-directory: tests/fixtures/pnpm-app
+          store-dir: ${{ runner.temp }}/kept-pnpm-store
+      - name: setup-pnpm kept the store in store-dir
+        working-directory: tests/fixtures/pnpm-app
+        env:
+          STORE: ${{ steps.setup-pnpm-kept.outputs.store-path }}
+          KEPT: ${{ runner.temp }}/kept-pnpm-store
+        run: |
+          echo "store-path=$STORE"
+          case "$STORE" in "$KEPT"/*) ;; *) exit 1 ;; esac
+          test -d "$KEPT"
       # This repository's own secret scan, through the action as a consumer calls it.
       - name: Secret scan
         uses: ./secret-scan
