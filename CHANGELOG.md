@@ -3,6 +3,11 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.8.1
+
+- `setup-pnpm`: the store is cached with `actions/cache` v6 (was v4). Inputs, outputs and cache
+  keys are unchanged.
+
 ## 0.8.0
 
 - `setup-pnpm`: new input `store-dir`. When set, pnpm keeps its store in that directory (created
