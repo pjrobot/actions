@@ -47,6 +47,10 @@ jobs:
         run: bash tests/ssh-trigger.sh
       - name: Test superseded
         run: bash tests/superseded.sh
+      - name: Test setup-uv
+        run: bash tests/setup-uv.sh
+      - name: Test ansible-lint
+        run: bash tests/ansible-lint.sh
       # superseded through action.yml, as a consumer calls it, against this repository's own
       # pull request ref. Its answer depends on whether a newer push has landed, so only its
       # shape is checked.
@@ -93,6 +97,21 @@ jobs:
           echo "store-path=$STORE"
           case "$STORE" in "$KEPT"/*) ;; *) exit 1 ;; esac
           test -d "$KEPT"
+      # setup-uv and ansible-lint through action.yml, as a consumer calls them. The fixture's
+      # vault is encrypted with a password CI doesn't have, so the real ansible-lint passes only
+      # if the action replaced it and overrode ansible.cfg's missing vault_password_file.
+      - name: setup-uv
+        uses: ./setup-uv
+      - name: setup-uv put uv on PATH
+        run: uv --version && uvx --version
+      - name: ansible-lint on a fixture project
+        uses: ./ansible-lint
+        with:
+          # The runner's own Python is older than ansible-core 2.22 accepts, so uv fetches one.
+          python-version: "3.13"
+          working-directory: tests/fixtures/ansible-project/ansible
+          python-requirements: tests/fixtures/ansible-project/requirements.txt
+          vault-files: tests/fixtures/ansible-project/ansible/group_vars/vault.yml
       # This repository's own secret scan, through the action as a consumer calls it.
       - name: Secret scan
         uses: ./secret-scan

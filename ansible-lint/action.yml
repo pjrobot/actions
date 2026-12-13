@@ -1,0 +1,54 @@
+name: ansible-lint
+description: >-
+  Lint an Ansible project with a pinned ansible-lint, without its vault password: the listed
+  encrypted files are replaced with empty ones first. Needs uv on PATH (setup-uv).
+
+inputs:
+  version:
+    description: ansible-lint version, as on PyPI.
+    required: false
+    # renovate: datasource=pypi depName=ansible-lint
+    default: "26.11.1"
+  python-version:
+    description: >-
+      Python for ansible-lint's virtualenv, as uv takes it (e.g. 3.13). Empty to use the
+      repository's .python-version, or else the newest Python uv finds. uv downloads it if the
+      runner has none.
+    required: false
+    default: ""
+  working-directory:
+    description: Directory ansible-lint runs in, which holds the project's ansible.cfg and lint config.
+    required: false
+    default: .
+  python-requirements:
+    description: >-
+      A pip requirements file installed beside ansible-lint, such as the one that pins the
+      project's ansible-core. Relative to the repository root. Empty for none.
+    required: false
+    default: ""
+  collections:
+    description: >-
+      An ansible-galaxy requirements file of collections to install first. Relative to the
+      repository root. Empty for none.
+    required: false
+    default: ""
+  vault-files:
+    description: >-
+      Encrypted files to replace with an empty YAML document before linting, one per line,
+      relative to the repository root. Each must exist.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: ansible-lint
+      shell: bash
+      env:
+        ANSIBLE_LINT_VERSION: ${{ inputs.version }}
+        LINT_PYTHON: ${{ inputs.python-version }}
+        LINT_DIR: ${{ inputs.working-directory }}
+        PYTHON_REQUIREMENTS: ${{ inputs.python-requirements }}
+        COLLECTIONS: ${{ inputs.collections }}
+        VAULT_FILES: ${{ inputs.vault-files }}
+      run: bash "${{ github.action_path }}/lint.sh"

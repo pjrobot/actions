@@ -1,0 +1,10 @@
+---
+- name: Fixture play
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - group_vars/vault.yml
+  tasks:
+    - name: Show the greeting
+      ansible.builtin.debug:
+        msg: "{{ fixture_greeting | default('hello') }}"

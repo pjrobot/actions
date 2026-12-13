@@ -11,6 +11,8 @@ under one version. Each action does one job and assumes nothing about the reposi
 | [`superseded`](superseded/action.yml) | Say whether a pull request has moved on from the commit under test, so a run nobody will merge can skip its work |
 | [`ssh-trigger`](ssh-trigger/action.yml) | Connect once to a pinned host with a key, sending no command, for a server-side forced command such as a deploy |
 | [`setup-docker-cli`](setup-docker-cli/action.yml) | Install a pinned Docker CLI and buildx from checksum-verified downloads, cached between jobs |
+| [`setup-uv`](setup-uv/action.yml) | Install a pinned uv and uvx from a checksum-verified download, cached between jobs |
+| [`ansible-lint`](ansible-lint/action.yml) | Lint an Ansible project with a pinned ansible-lint, replacing its encrypted vault files first so no vault password is needed |
 
 ## Using an action
 
@@ -170,6 +172,63 @@ for it. A download is renamed into the cache only once verified, so jobs filling
 are safe. `docker` goes on `PATH` for the job's later steps, and buildx into the user's CLI
 plugin directory; no system directory is touched.
 
+### `setup-uv`
+
+For a job that needs [uv](https://docs.astral.sh/uv/), or a Python tool run through it, and
+whose image has none.
+
+```yaml
+      - uses: https://github.com/pjrobot/actions/setup-uv@v0.9.0
+      - run: uvx ruff check .
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `version` | the pinned uv | uv version, as its release tags name it (e.g. `0.13.14`). Renovate bumps the default here |
+| `cache-dir` | empty | Directory that keeps verified downloads between jobs. Empty keeps them for this job only |
+
+The archive is checked against the `.sha256` uv publishes beside it. As with
+`setup-docker-cli`, a `cache-dir` keeps the archive and its checksum as published, checks the
+archive every time it is used, and replaces a damaged one; a cached version needs no network.
+`uv` and `uvx` go on `PATH` for the job's later steps.
+
+### `ansible-lint`
+
+Lints an Ansible project in CI without its vault password. Run `setup-uv` first.
+
+```yaml
+      - uses: https://data.forgejo.org/actions/checkout@v7
+      - uses: https://github.com/pjrobot/actions/setup-uv@v0.9.0
+      - uses: https://github.com/pjrobot/actions/ansible-lint@v0.9.0
+        with:
+          working-directory: ansible
+          python-requirements: requirements.txt
+          collections: ansible/requirements.yml
+          vault-files: ansible/group_vars/vault.yml
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `version` | the pinned ansible-lint | ansible-lint version, as on PyPI. Renovate bumps the default here |
+| `python-version` | empty | Python for ansible-lint's virtualenv (e.g. `3.13`). Empty uses the repository's `.python-version`, or else the newest Python uv finds; uv downloads it if the runner has none |
+| `working-directory` | `.` | Where ansible-lint runs: the directory with the project's `ansible.cfg` and lint config |
+| `python-requirements` | empty | A pip requirements file installed beside ansible-lint, such as the project's ansible-core pin |
+| `collections` | empty | An `ansible-galaxy` requirements file of collections to install first |
+| `vault-files` | empty | Encrypted files to replace with an empty YAML document, one per line. Each must exist |
+
+Paths are relative to the repository root. ansible-lint syntax-checks every playbook, which
+loads each play's `vars_files`, encrypted ones included; the listed files are replaced in the
+checkout, never read, and `ANSIBLE_VAULT_PASSWORD_FILE` points at a placeholder, which
+overrides a `vault_password_file` in `ansible.cfg` that doesn't exist on the runner. A listed
+file that is missing fails the job, so a typo can't leave the real vault in place.
+
+ansible-lint and the requirements go in one virtualenv, created by uv from the repository
+root, so a `.python-version` there picks the Python unless `python-version` names one, and the
+ansible-core that lints is the one the project pins. ansible-core 2.22 needs Python 3.13 or
+later; a runner image's own Python is often older. Galaxy is tried three times, and fails the job after that rather than
+linting without the collections. Running the action again in the same job, for a second
+directory, replaces the virtualenv.
+
 ### `secret-scan`
 
 TruffleHog scans every commit, not only the pushed range, so a secret added and then removed
@@ -290,6 +349,8 @@ A change to tests, docs or CI needs no bump.
 ```sh
 bash tests/secret-scan.sh     # needs network access to download TruffleHog
 bash tests/release.sh         # needs only git
+bash tests/setup-uv.sh        # no network
+bash tests/ansible-lint.sh    # no network; CI runs the real ansible-lint on a fixture
 ```
 
 ## License

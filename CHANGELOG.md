@@ -3,6 +3,17 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.9.0
+
+- `setup-uv`: new. Installs a pinned uv and uvx from a download checked against uv's published
+  `.sha256`, with bounded retries, keeping it in an optional cache directory.
+- `ansible-lint`: new. Lints an Ansible project with a pinned ansible-lint (26.11.1), installed
+  with the project's own pip requirements into a virtualenv of its own. It replaces the listed
+  encrypted vault files with empty ones and points `ANSIBLE_VAULT_PASSWORD_FILE` at a
+  placeholder, so no vault password is needed, and installs Galaxy collections with three
+  attempts. Its Python comes from `python-version`, or the repository's `.python-version`, and
+  uv downloads it if the runner has none. Needs `setup-uv` first.
+
 ## 0.8.1
 
 - `setup-pnpm`: the store is cached with `actions/cache` v6 (was v4). Inputs, outputs and cache
