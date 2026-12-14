@@ -3,6 +3,10 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.9.1
+
+- `setup-uv`: the default uv is 0.13.15 (was 0.13.14). Inputs and outputs are unchanged.
+
 ## 0.9.0
 
 - `setup-uv`: new. Installs a pinned uv and uvx from a download checked against uv's published
