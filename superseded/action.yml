@@ -1,7 +1,7 @@
 name: Superseded
 description: >-
-  Say whether a pull request has moved on from the commit this run is testing, so the jobs
-  after it can be skipped. Outside a pull request, or when it can't tell, it says no.
+  Say whether a pull request, or with push on a branch, has moved on from the commit this run
+  is testing, so the jobs after it can be skipped. When it can't tell, it says no.
 
 inputs:
   pull-number:
@@ -9,29 +9,44 @@ inputs:
     required: false
     default: ${{ github.event.pull_request.number }}
   tested-sha:
-    description: The commit this run tests. Defaults to the triggering pull request's head.
+    description: >-
+      The commit this run tests. Defaults to the triggering pull request's head, or outside a
+      pull request to the run's commit.
     required: false
-    default: ${{ github.event.pull_request.head.sha }}
+    default: ${{ github.event.pull_request.head.sha || github.sha }}
   remote:
     description: >-
       The git remote to ask, from a checkout of the repository (its credentials are what
       reads a private one).
     required: false
     default: origin
+  push:
+    description: >-
+      "true" to check a run that isn't for a pull request against its branch's head, so a
+      push that a newer push has replaced can be skipped. Only safe when every push to the
+      branch starts this workflow (see the README).
+    required: false
+    default: "false"
+  ref:
+    description: The ref a push run is for, refs/heads/<name>. Only read when push is "true".
+    required: false
+    default: ${{ github.ref }}
 
 outputs:
   superseded:
-    description: '"true" when the pull request''s head is a newer commit; "false" otherwise.'
+    description: '"true" when the pull request''s (or branch''s) head is a newer commit; "false" otherwise.'
     value: ${{ steps.check.outputs.superseded }}
 
 runs:
   using: composite
   steps:
     - id: check
-      name: Has the pull request moved on?
+      name: Has the commit under test been replaced?
       shell: bash
       env:
         PULL_NUMBER: ${{ inputs.pull-number }}
         TESTED_SHA: ${{ inputs.tested-sha }}
         REMOTE: ${{ inputs.remote }}
+        PUSH: ${{ inputs.push }}
+        REF: ${{ inputs.ref }}
       run: bash "${{ github.action_path }}/check.sh"

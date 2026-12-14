@@ -3,6 +3,16 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.10.0
+
+- `superseded`: new input `push`. With `push: "true"`, a run outside a pull request is checked
+  against its branch's head on the remote (`refs/heads/<name>`, from the new input `ref`), so
+  a push that a newer push has replaced can skip its work too. Off by default, so existing
+  callers are unchanged. `tested-sha` now defaults to the run's commit outside a pull request.
+- `superseded`: the remote's answer is matched to the exact ref. Before, `git ls-remote`'s
+  suffix matching meant a branch whose name ended in `refs/pull/<n>/head` could make an
+  unchanged pull request look superseded.
+
 ## 0.9.1
 
 - `setup-uv`: the default uv is 0.13.15 (was 0.13.14). Inputs and outputs are unchanged.
