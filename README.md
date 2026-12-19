@@ -9,7 +9,7 @@ under one version. Each action does one job and assumes nothing about the reposi
 | [`release`](release/action.yml) | Treat the version in a file as the release: check each change against it, and tag it once on merge |
 | [`setup-pnpm`](setup-pnpm/action.yml) | Set up Node and the pnpm `package.json` pins, restore the pnpm store from cache, and install the lockfile |
 | [`superseded`](superseded/action.yml) | Say whether a pull request, or a branch, has moved on from the commit under test, so a run nobody will merge or deploy can skip its work |
-| [`ssh-trigger`](ssh-trigger/action.yml) | Connect once to a pinned host with a key, sending no command, for a server-side forced command such as a deploy |
+| [`ssh-trigger`](ssh-trigger/action.yml) | Connect once to a pinned host with a key, sending no command or one word, for a server-side forced command such as a deploy |
 | [`setup-docker-cli`](setup-docker-cli/action.yml) | Install a pinned Docker CLI and buildx from checksum-verified downloads, cached between jobs |
 | [`setup-uv`](setup-uv/action.yml) | Install a pinned uv and uvx from a checksum-verified download, cached between jobs |
 | [`ansible-lint`](ansible-lint/action.yml) | Lint an Ansible project with a pinned ansible-lint, replacing its encrypted vault files first so no vault password is needed |
@@ -146,6 +146,7 @@ the key can do that one thing and nothing else, and the job has nothing to injec
 | `known-hosts` | (required) | A committed known_hosts file holding the host's key; the connection fails unless the host presents it |
 | `port` | `22` | SSH port |
 | `key-name` | `the SSH key` | What to call the key in an error, such as the secret's name |
+| `argument` | (none) | One word for the forced command to read as `SSH_ORIGINAL_COMMAND`, such as a pull request number |
 
 A secret that resolves to the wrong value (another secret, a public key, an empty string)
 makes ssh fail with `error in libcrypto`, which reads like a newline problem. So the key's
@@ -153,6 +154,13 @@ shape is checked first, and a bad one fails with the secret's name and its line 
 counts, never its content. The key is written to a file only the user can read, removed when
 the step ends; ssh runs in batch mode, offers only that key, and sends no command. Its exit
 status is the step's.
+
+`argument` is for a forced command that needs to be told one thing, such as which pull request
+to build for a staging site. It must be one word of letters, digits, `.`, `_`, `/` and `-`, at
+most 128 characters, and anything else fails before connecting. The server never runs it: the
+forced command reads it from `SSH_ORIGINAL_COMMAND` and must check it again itself, since the
+key's holder can send anything. Leave it out wherever the server can decide alone; a key that
+takes no argument is the smaller grant.
 
 ### `setup-docker-cli`
 

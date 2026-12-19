@@ -3,6 +3,13 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.11.0
+
+- `ssh-trigger`: new input `argument`. One word (letters, digits, `.`, `_`, `/`, `-`, at most
+  128 characters) sent for the forced command to read as `SSH_ORIGINAL_COMMAND`, such as a
+  pull request number. Anything else fails before connecting. Empty by default, so existing
+  callers still send nothing.
+
 ## 0.10.0
 
 - `superseded`: new input `push`. With `push: "true"`, a run outside a pull request is checked

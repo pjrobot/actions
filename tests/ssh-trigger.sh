@@ -100,6 +100,23 @@ else
   fail "a destination that isn't user@host is refused: $out"
 fi
 
+if run argument SSH_TRIGGER_ARGUMENT=42 && [ "$(tail -n1 "$log.args")" = 42 ] \
+  && [ "$(tail -n2 "$log.args" | head -n1)" = "app-deploy@192.0.2.1" ]; then
+  pass "an argument is sent as the one word after the destination"
+else
+  fail "an argument is sent as the one word after the destination: $(tr '\n' ' ' < "$log.args")"
+fi
+
+# shellcheck disable=SC2016 # the literal text is the point: nothing may expand it
+for bad in "42; rm -rf /" "a b" '$(id)' "-oProxyCommand=x" "$(printf 'a%.0s' {1..129})"; do
+  if ! run bad-argument SSH_TRIGGER_ARGUMENT="$bad" && grep -q "argument is not one word" <<<"$out" \
+    && ! test -e "$log.args"; then
+    pass "an argument that isn't one plain word is refused before connecting (${bad:0:20})"
+  else
+    fail "an argument that isn't one plain word is refused before connecting (${bad:0:20}): $out"
+  fi
+done
+
 if ! run bad-port SSH_TRIGGER_PORT=70000 && grep -q "not a port" <<<"$out"; then
   pass "a port out of range is refused"
 else

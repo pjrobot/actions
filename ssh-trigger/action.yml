@@ -1,8 +1,9 @@
 name: SSH trigger
 description: >-
-  Connect once with a private key to a host whose key is pinned, sending no command: for a
-  server-side forced command (an authorized_keys `command=` entry) that does the work, such
-  as a deploy. Checks the key's shape first, and never prints it.
+  Connect once with a private key to a host whose key is pinned, sending no command, or one
+  word for the server to read: for a server-side forced command (an authorized_keys
+  `command=` entry) that does the work, such as a deploy. Checks the key's shape first, and
+  never prints it.
 
 inputs:
   key:
@@ -24,6 +25,13 @@ inputs:
     description: What to call the key in an error, such as the secret's name.
     required: false
     default: the SSH key
+  argument:
+    description: >-
+      One word for the forced command to read as SSH_ORIGINAL_COMMAND, such as a pull request
+      number: letters, digits, '.', '_', '/' and '-', at most 128. The server must check it
+      too. Empty, the default, sends nothing.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -36,4 +44,5 @@ runs:
         SSH_TRIGGER_KNOWN_HOSTS: ${{ inputs.known-hosts }}
         SSH_TRIGGER_PORT: ${{ inputs.port }}
         SSH_TRIGGER_KEY_NAME: ${{ inputs.key-name }}
+        SSH_TRIGGER_ARGUMENT: ${{ inputs.argument }}
       run: bash "${{ github.action_path }}/trigger.sh"
