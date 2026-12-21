@@ -8,7 +8,7 @@ inputs:
     description: TruffleHog version to install, without the leading v.
     required: false
     # renovate: datasource=github-releases depName=trufflesecurity/trufflehog
-    default: "3.100.1"
+    default: "3.100.2"
   results:
     description: >-
       Which results fail the scan, as TruffleHog's --results takes them. The default fails on

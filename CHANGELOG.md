@@ -3,6 +3,10 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.11.1
+
+- `secret-scan`: the default TruffleHog is 3.100.2 (was 3.100.1). Inputs and outputs are unchanged.
+
 ## 0.11.0
 
 - `ssh-trigger`: new input `argument`. One word (letters, digits, `.`, `_`, `/`, `-`, at most
