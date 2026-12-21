@@ -8,7 +8,7 @@ inputs:
     description: uv version, as its release tags name it (e.g. 0.13.14).
     required: false
     # renovate: datasource=github-releases depName=astral-sh/uv
-    default: "0.13.15"
+    default: "0.14.0"
   cache-dir:
     description: >-
       Directory that keeps verified downloads between jobs, such as a volume the runner mounts

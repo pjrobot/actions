@@ -3,6 +3,10 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.11.2
+
+- `setup-uv`: the default uv is 0.14.0 (was 0.13.15). Inputs and outputs are unchanged.
+
 ## 0.11.1
 
 - `secret-scan`: the default TruffleHog is 3.100.2 (was 3.100.1). Inputs and outputs are unchanged.
