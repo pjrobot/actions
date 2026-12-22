@@ -3,6 +3,12 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.13.0
+
+- `setup-sops`: new. Installs a pinned sops from a download checked against its release's
+  checksums, with bounded retries and an optional cache.
+- `setup-uv`: the `cache-dir` description now says when not to use one. Behaviour is unchanged.
+
 ## 0.12.1
 
 - `ansible-lint`: the built-in policy is copied into the working directory for the run instead of

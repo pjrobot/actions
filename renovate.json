@@ -22,8 +22,8 @@
   ],
   "packageRules": [
     {
-      "description": "TruffleHog tags releases v1.2.3; the input holds 1.2.3, which the download URL needs.",
-      "matchDepNames": ["trufflesecurity/trufflehog"],
+      "description": "TruffleHog and sops tag releases v1.2.3; the input holds 1.2.3, which the download URL needs.",
+      "matchDepNames": ["trufflesecurity/trufflehog", "getsops/sops"],
       "extractVersion": "^v(?<version>.*)$"
     }
   ]

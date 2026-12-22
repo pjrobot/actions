@@ -29,5 +29,6 @@ bash tests/setup-pnpm.sh
 bash tests/ssh-trigger.sh
 bash tests/superseded.sh
 bash tests/setup-uv.sh
+bash tests/setup-sops.sh
 bash tests/ansible-lint.sh
 ```

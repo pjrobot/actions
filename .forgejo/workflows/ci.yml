@@ -49,6 +49,8 @@ jobs:
         run: bash tests/superseded.sh
       - name: Test setup-uv
         run: bash tests/setup-uv.sh
+      - name: Test setup-sops
+        run: bash tests/setup-sops.sh
       - name: Test ansible-lint
         run: bash tests/ansible-lint.sh
       # superseded through action.yml, as a consumer calls it, against this repository's own
@@ -104,6 +106,10 @@ jobs:
         uses: ./setup-uv
       - name: setup-uv put uv on PATH
         run: uv --version && uvx --version
+      - name: setup-sops
+        uses: ./setup-sops
+      - name: setup-sops put sops on PATH
+        run: sops --disable-version-check --version
       - name: ansible-lint on a fixture project
         uses: ./ansible-lint
         with:

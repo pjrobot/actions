@@ -1,0 +1,29 @@
+name: Set up sops
+description: >-
+  Install a pinned sops from a checksum-verified download. With a cache directory that
+  outlives the job, each version is downloaded once.
+
+inputs:
+  version:
+    description: sops version, without the v of its release tag (e.g. 3.13.3).
+    required: false
+    # renovate: datasource=github-releases depName=getsops/sops
+    default: "3.13.3"
+  cache-dir:
+    description: >-
+      Directory that keeps verified downloads between jobs, such as a volume the runner mounts
+      into every job. Empty to keep them only for this job. Leave it empty in a job that holds
+      secrets other jobs must not reach: whatever can write to the cache can replace what it
+      holds, checksum included.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install sops
+      shell: bash
+      env:
+        SOPS_VERSION: ${{ inputs.version }}
+        CACHE_DIR: ${{ inputs.cache-dir }}
+      run: bash "${{ github.action_path }}/setup.sh"

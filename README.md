@@ -12,6 +12,7 @@ under one version. Each action does one job and assumes nothing about the reposi
 | [`ssh-trigger`](ssh-trigger/action.yml) | Connect once to a pinned host with a key, sending no command or one word, for a server-side forced command such as a deploy |
 | [`setup-docker-cli`](setup-docker-cli/action.yml) | Install a pinned Docker CLI and buildx from checksum-verified downloads, cached between jobs |
 | [`setup-uv`](setup-uv/action.yml) | Install a pinned uv and uvx from a checksum-verified download, cached between jobs |
+| [`setup-sops`](setup-sops/action.yml) | Install a pinned sops from a checksum-verified download, cached between jobs |
 | [`ansible-lint`](ansible-lint/action.yml) | Lint an Ansible project with a pinned ansible-lint, replacing its encrypted vault files first so no vault password is needed |
 
 ## Using an action
@@ -210,6 +211,28 @@ The archive is checked against the `.sha256` uv publishes beside it. As with
 `setup-docker-cli`, a `cache-dir` keeps the archive and its checksum as published, checks the
 archive every time it is used, and replaces a damaged one; a cached version needs no network.
 `uv` and `uvx` go on `PATH` for the job's later steps.
+
+**Don't set `cache-dir` in a job that holds secrets other jobs must not reach.** The cached
+checksum sits beside the cached file, so it catches damage, not tampering: whatever can write to
+the cache can replace both, and the job would run what it left there. This goes for every action
+here with a `cache-dir`.
+
+### `setup-sops`
+
+For a job that decrypts or encrypts files with [sops](https://getsops.io/).
+
+```yaml
+      - uses: https://github.com/pjrobot/actions/setup-sops@v0.13.0
+      - run: sops --decrypt secrets.yml > /tmp/secrets.yml
+```
+
+| Input | Default | |
+| --- | --- | --- |
+| `version` | the pinned sops | sops version, without the `v` of its release tag (e.g. `3.13.3`). Renovate bumps the default here |
+| `cache-dir` | empty | Directory that keeps verified downloads between jobs. Empty keeps them for this job only; see the warning under `setup-uv` |
+
+The binary is checked against the checksums file its release publishes. `sops` goes on `PATH` for
+the job's later steps. It reads age keys itself, so the job needs no `age`.
 
 ### `ansible-lint`
 
