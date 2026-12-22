@@ -2,7 +2,7 @@
 # The ansible-lint config used for a project that has none of its own. A project that wants a
 # different policy commits its own config, which replaces this one entirely.
 #
-# ansible-lint resolves these paths against the project it lints, not against this file.
+# The action copies this file into the directory it lints, so these paths are relative to that.
 profile: production
 
 exclude_paths:

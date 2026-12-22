@@ -42,6 +42,9 @@ if [ "${1:-}" = --version ]; then echo "ansible-lint fake"; exit 0; fi
 {
   echo "lint in $PWD"
   echo "args $*"
+  for f in .ansible-lint.yaml .yamllint.yaml; do
+    [ ! -e "$f" ] || echo "config $f $(cksum < "$f")"
+  done
   echo "password $(cat "$ANSIBLE_VAULT_PASSWORD_FILE")"
 } >> "$RECORD"
 exit "${LINT_EXIT:-0}"
@@ -198,8 +201,11 @@ fi
 # 11. A project with no config is linted with the built-in policy, both halves of it.
 policy="$(cd "$here/../ansible-lint" && pwd)/policy"
 if run nopolicy "${full[@]}" && [ -f "$policy/ansible-lint.yaml" ] && [ -f "$policy/yamllint.yaml" ] &&
-  grep -qx "args -c $policy/ansible-lint.yaml --yamllint-file $policy/yamllint.yaml" "$record"; then
-  pass "a project with no config gets the built-in policy"
+  grep -qx "args " "$record" &&
+  grep -qx "config .ansible-lint.yaml $(cksum < "$policy/ansible-lint.yaml")" "$record" &&
+  grep -qx "config .yamllint.yaml $(cksum < "$policy/yamllint.yaml")" "$record" &&
+  [ ! -e "$repo/ansible/.ansible-lint.yaml" ] && [ ! -e "$repo/ansible/.yamllint.yaml" ]; then
+  pass "a project with no config gets the built-in policy, in its own directory, for the run"
 else
   fail "a project with no config gets the built-in policy"; cat "$tmp/nopolicy.log" "$record"
 fi
@@ -211,7 +217,10 @@ for config in ansible/.ansible-lint ansible/.ansible-lint.yml ansible/.ansible-l
   ansible/.config/ansible-lint.yml .ansible-lint .config/ansible-lint.yaml; do
   n=$((n + 1))
   LINT_CONFIG="$config" run "own$n" "${full[@]}" || bad=1
-  grep -qx "args " "$record" || { bad=1; echo "$config:"; cat "$record"; }
+  if grep -qF "$(cksum < "$policy/ansible-lint.yaml")" "$record" ||
+    grep -q "^config .yamllint.yaml" "$record" || [ ! -e "$repo/$config" ]; then
+    bad=1; echo "$config:"; cat "$record"
+  fi
 done
 if [ "$bad" = 0 ]; then
   pass "a project's own config replaces the built-in policy"
@@ -221,7 +230,8 @@ fi
 
 # 13. A project with only a yamllint config keeps it, and gets the ansible-lint half.
 if YAMLLINT_CONFIG=ansible/.yamllint.yaml run yamllint "${full[@]}" &&
-  grep -qx "args -c $policy/ansible-lint.yaml" "$record"; then
+  grep -qx "config .ansible-lint.yaml $(cksum < "$policy/ansible-lint.yaml")" "$record" &&
+  ! grep -qF "$(cksum < "$policy/yamllint.yaml")" "$record" && [ -e "$repo/ansible/.yamllint.yaml" ]; then
   pass "a project's own yamllint config is kept"
 else
   fail "a project's own yamllint config is kept"; cat "$tmp/yamllint.log" "$record"

@@ -3,6 +3,13 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.12.1
+
+- `ansible-lint`: the built-in policy is copied into the working directory for the run instead of
+  passed with `-c`. ansible-lint takes its config file's directory as the project root, so with
+  0.12.0 it didn't find the project's own roles where Ansible ignored `ansible.cfg`, as it does
+  in a world-writable checkout.
+
 ## 0.12.0
 
 - `ansible-lint`: a project with no ansible-lint config of its own is now linted with a built-in

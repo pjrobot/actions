@@ -2,6 +2,8 @@
 - name: Fixture play
   hosts: all
   gather_facts: false
+  roles:
+    - greeter
   tasks:
     # A comment longer than the 160 characters that ansible-lint's own yamllint config allows, which the built-in policy accepts because it turns the line-length rule off altogether.
     - name: Write a file

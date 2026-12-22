@@ -23,7 +23,8 @@
 # environment, so the ansible-core that lints is the one the project pins.
 #
 # A project with no ansible-lint config of its own is linted with the policy in policy/, beside
-# this script. One that has a config gets nothing from there, not even the yamllint half.
+# this script, copied into the working directory for the run. One that has a config gets nothing
+# from there, not even the yamllint half.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -127,13 +128,18 @@ has_lint_config() {
   done
 }
 
-args=()
+# The policy is copied in rather than passed with -c, because ansible-lint takes the directory
+# of its config file as the project root, and looks for the project's roles there.
+copied=()
+trap 'rm -f ${copied[@]+"${copied[@]}"}' EXIT
 if ! has_lint_config; then
   echo "No ansible-lint config in the project: using the action's built-in policy"
-  args+=(-c "$policy/ansible-lint.yaml")
+  copied+=("$PWD/.ansible-lint.yaml")
+  cp "$policy/ansible-lint.yaml" .ansible-lint.yaml
   if [ ! -e .yamllint ] && [ ! -e .yamllint.yaml ] && [ ! -e .yamllint.yml ]; then
-    args+=(--yamllint-file "$policy/yamllint.yaml")
+    copied+=("$PWD/.yamllint.yaml")
+    cp "$policy/yamllint.yaml" .yamllint.yaml
   fi
 fi
 
-ansible-lint ${args[@]+"${args[@]}"}
+ansible-lint

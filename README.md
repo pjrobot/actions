@@ -253,8 +253,9 @@ directory, replaces the virtualenv.
 `var-naming[no-role-prefix]` and `no-handler`, no line-length limit, and
 `group_vars/vault.yml` and `group_vars/deploy-secrets.yml` excluded. A config of the project's
 own, anywhere ansible-lint looks for one, replaces all of it. A project with only a yamllint
-config keeps that and gets the rest. To lint with the policy outside CI, pass the two files as
-`ansible-lint -c <file> --yamllint-file <file>`.
+config keeps that and gets the rest. The policy is copied into `working-directory` for the run
+and removed afterwards. To lint with the policy outside CI, copy the two files
+there as `.ansible-lint.yaml` and `.yamllint.yaml`.
 
 ### `secret-scan`
 
