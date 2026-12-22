@@ -112,6 +112,13 @@ jobs:
           working-directory: tests/fixtures/ansible-project/ansible
           python-requirements: tests/fixtures/ansible-project/requirements.txt
           vault-files: tests/fixtures/ansible-project/ansible/group_vars/vault.yml
+      # The same on a project with no lint config, which passes only under the built-in policy.
+      - name: ansible-lint on a fixture project with no config
+        uses: ./ansible-lint
+        with:
+          python-version: "3.13"
+          working-directory: tests/fixtures/ansible-project-no-config
+          python-requirements: tests/fixtures/ansible-project/requirements.txt
       # This repository's own secret scan, through the action as a consumer calls it.
       - name: Secret scan
         uses: ./secret-scan

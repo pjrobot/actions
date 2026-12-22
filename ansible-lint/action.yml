@@ -1,7 +1,8 @@
 name: ansible-lint
 description: >-
   Lint an Ansible project with a pinned ansible-lint, without its vault password: the listed
-  encrypted files are replaced with empty ones first. Needs uv on PATH (setup-uv).
+  encrypted files are replaced with empty ones first. A project with no lint config of its own
+  is linted with the policy in policy/. Needs uv on PATH (setup-uv).
 
 inputs:
   version:
@@ -17,7 +18,7 @@ inputs:
     required: false
     default: ""
   working-directory:
-    description: Directory ansible-lint runs in, which holds the project's ansible.cfg and lint config.
+    description: Directory ansible-lint runs in, which holds the project's ansible.cfg and any lint config.
     required: false
     default: .
   python-requirements:

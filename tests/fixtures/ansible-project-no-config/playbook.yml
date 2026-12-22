@@ -1,0 +1,17 @@
+---
+- name: Fixture play
+  hosts: all
+  gather_facts: false
+  tasks:
+    # A comment longer than the 160 characters that ansible-lint's own yamllint config allows, which the built-in policy accepts because it turns the line-length rule off altogether.
+    - name: Write a file
+      ansible.builtin.copy:
+        content: "hello"
+        dest: /tmp/ansible-lint-fixture
+        mode: "0644"
+      register: fixture_file
+
+    - name: Follow up in the same play
+      ansible.builtin.debug:
+        msg: "The file changed"
+      when: fixture_file is changed

@@ -1,0 +1,20 @@
+---
+# The ansible-lint config used for a project that has none of its own. A project that wants a
+# different policy commits its own config, which replaces this one entirely.
+#
+# ansible-lint resolves these paths against the project it lints, not against this file.
+profile: production
+
+exclude_paths:
+  # Encrypted files: there is no YAML in them to lint.
+  - group_vars/vault.yml
+  # A SOPS-encrypted vars file. sops writes no `---`, which the document-start rule would fail.
+  - group_vars/deploy-secrets.yml
+
+skip_list:
+  # For role variables named after the service rather than the role directory, because several
+  # roles share them. Renaming to satisfy the prefix rule would hide that.
+  - var-naming[no-role-prefix]
+  # For follow-ups that a later task in the same play depends on. A handler runs at the end of
+  # the play, which is too late.
+  - no-handler

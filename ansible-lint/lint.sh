@@ -21,6 +21,9 @@
 # ansible-lint goes in a virtualenv of its own, created by uv in the repository root, so a
 # .python-version there picks the Python unless LINT_PYTHON names one. The pip requirements are installed into the same
 # environment, so the ansible-core that lints is the one the project pins.
+#
+# A project with no ansible-lint config of its own is linted with the policy in policy/, beside
+# this script. One that has a config gets nothing from there, not even the yamllint half.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -33,6 +36,7 @@ delay="${GALAXY_RETRY_DELAY:-10}"
 uv="${UV:-uv}"
 job_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ansible-lint"
 root="$PWD"
+policy="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/policy"
 
 if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
   echo "::error::version '$version' is not a release number such as 26.11.1"
@@ -106,4 +110,30 @@ if [ -n "$collections" ]; then
   done
 fi
 
-ansible-lint
+# has_lint_config: whether ansible-lint would find a config, looking where it looks: in the
+# working directory, then in each parent up to the repository root.
+has_lint_config() {
+  local dir name
+  dir="$(pwd -P)"
+  while :; do
+    for name in .ansible-lint .ansible-lint.yml .ansible-lint.yaml \
+      .config/ansible-lint.yml .config/ansible-lint.yaml; do
+      [ -e "$dir/$name" ] && return 0
+    done
+    if [ "$dir" = "$(cd "$root" && pwd -P)" ] || [ "$dir" = / ]; then
+      return 1
+    fi
+    dir="$(dirname "$dir")"
+  done
+}
+
+args=()
+if ! has_lint_config; then
+  echo "No ansible-lint config in the project: using the action's built-in policy"
+  args+=(-c "$policy/ansible-lint.yaml")
+  if [ ! -e .yamllint ] && [ ! -e .yamllint.yaml ] && [ ! -e .yamllint.yml ]; then
+    args+=(--yamllint-file "$policy/yamllint.yaml")
+  fi
+fi
+
+ansible-lint ${args[@]+"${args[@]}"}

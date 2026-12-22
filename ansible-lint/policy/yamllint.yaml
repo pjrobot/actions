@@ -1,0 +1,19 @@
+---
+# The yamllint config that goes with ansible-lint.yaml beside it.
+extends: default
+
+rules:
+  # Long inline comments explain the "why"; wrapping them gains nothing.
+  line-length: disable
+  # ansible-lint requires this off, because its --fix reformats task comments itself.
+  comments-indentation: false
+  comments:
+    min-spaces-from-content: 1
+  octal-values:
+    # ansible-lint requires both: an unquoted `mode: 0644` is a YAML octal, which can silently
+    # become a different permission.
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+  braces:
+    # `{ key: value }`, with one space inside, as ansible-lint's own config allows.
+    max-spaces-inside: 1

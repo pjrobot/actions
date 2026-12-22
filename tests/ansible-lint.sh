@@ -41,6 +41,7 @@ G
 if [ "${1:-}" = --version ]; then echo "ansible-lint fake"; exit 0; fi
 {
   echo "lint in $PWD"
+  echo "args $*"
   echo "password $(cat "$ANSIBLE_VAULT_PASSWORD_FILE")"
 } >> "$RECORD"
 exit "${LINT_EXIT:-0}"
@@ -54,12 +55,18 @@ FAKE
 chmod +x "$tmp/bin/uv"
 
 # A project: ansible/ with a config, a collections file, a vault and a pip requirements file.
+# With LINT_CONFIG or YAMLLINT_CONFIG set, it also has a config file at that path.
 make_repo() {
   repo="$tmp/repo-$1"
+  local config
   mkdir -p "$repo/ansible/group_vars"
   printf '%s\n' "\$ANSIBLE_VAULT;1.1;AES256" 3131 > "$repo/ansible/group_vars/vault.yml"
   printf 'collections: []\n' > "$repo/ansible/requirements.yml"
   printf 'ansible-core>=2.22,<2.23\n' > "$repo/requirements.txt"
+  for config in ${LINT_CONFIG:-} ${YAMLLINT_CONFIG:-}; do
+    mkdir -p "$(dirname "$repo/$config")"
+    printf -- '---\n' > "$repo/$config"
+  done
 }
 
 # run NAME [VAR=VALUE...]: run lint.sh in a fresh repo with the given inputs. Leaves $repo and
@@ -186,6 +193,38 @@ if [ "$bad" = 0 ]; then
 else
   fail "paths outside the repository, a malformed version and a missing uv are refused"
   cat "$tmp/abs.log" "$tmp/up.log" "$tmp/version.log" "$tmp/nouv.log"
+fi
+
+# 11. A project with no config is linted with the built-in policy, both halves of it.
+policy="$(cd "$here/../ansible-lint" && pwd)/policy"
+if run nopolicy "${full[@]}" && [ -f "$policy/ansible-lint.yaml" ] && [ -f "$policy/yamllint.yaml" ] &&
+  grep -qx "args -c $policy/ansible-lint.yaml --yamllint-file $policy/yamllint.yaml" "$record"; then
+  pass "a project with no config gets the built-in policy"
+else
+  fail "a project with no config gets the built-in policy"; cat "$tmp/nopolicy.log" "$record"
+fi
+
+# 12. A config anywhere ansible-lint would look for it keeps the built-in policy out entirely.
+bad=0
+n=0
+for config in ansible/.ansible-lint ansible/.ansible-lint.yml ansible/.ansible-lint.yaml \
+  ansible/.config/ansible-lint.yml .ansible-lint .config/ansible-lint.yaml; do
+  n=$((n + 1))
+  LINT_CONFIG="$config" run "own$n" "${full[@]}" || bad=1
+  grep -qx "args " "$record" || { bad=1; echo "$config:"; cat "$record"; }
+done
+if [ "$bad" = 0 ]; then
+  pass "a project's own config replaces the built-in policy"
+else
+  fail "a project's own config replaces the built-in policy"
+fi
+
+# 13. A project with only a yamllint config keeps it, and gets the ansible-lint half.
+if YAMLLINT_CONFIG=ansible/.yamllint.yaml run yamllint "${full[@]}" &&
+  grep -qx "args -c $policy/ansible-lint.yaml" "$record"; then
+  pass "a project's own yamllint config is kept"
+else
+  fail "a project's own yamllint config is kept"; cat "$tmp/yamllint.log" "$record"
 fi
 
 if [ "$failures" -gt 0 ]; then

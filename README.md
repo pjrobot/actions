@@ -230,7 +230,7 @@ Lints an Ansible project in CI without its vault password. Run `setup-uv` first.
 | --- | --- | --- |
 | `version` | the pinned ansible-lint | ansible-lint version, as on PyPI. Renovate bumps the default here |
 | `python-version` | empty | Python for ansible-lint's virtualenv (e.g. `3.13`). Empty uses the repository's `.python-version`, or else the newest Python uv finds; uv downloads it if the runner has none |
-| `working-directory` | `.` | Where ansible-lint runs: the directory with the project's `ansible.cfg` and lint config |
+| `working-directory` | `.` | Where ansible-lint runs: the directory with the project's `ansible.cfg` and any lint config |
 | `python-requirements` | empty | A pip requirements file installed beside ansible-lint, such as the project's ansible-core pin |
 | `collections` | empty | An `ansible-galaxy` requirements file of collections to install first |
 | `vault-files` | empty | Encrypted files to replace with an empty YAML document, one per line. Each must exist |
@@ -247,6 +247,14 @@ ansible-core that lints is the one the project pins. ansible-core 2.22 needs Pyt
 later; a runner image's own Python is often older. Galaxy is tried three times, and fails the job after that rather than
 linting without the collections. Running the action again in the same job, for a second
 directory, replaces the virtualenv.
+
+**A project with no ansible-lint config is linted with a built-in policy**,
+[`ansible-lint/policy/`](ansible-lint/policy): the `production` profile without
+`var-naming[no-role-prefix]` and `no-handler`, no line-length limit, and
+`group_vars/vault.yml` and `group_vars/deploy-secrets.yml` excluded. A config of the project's
+own, anywhere ansible-lint looks for one, replaces all of it. A project with only a yamllint
+config keeps that and gets the rest. To lint with the policy outside CI, pass the two files as
+`ansible-lint -c <file> --yamllint-file <file>`.
 
 ### `secret-scan`
 

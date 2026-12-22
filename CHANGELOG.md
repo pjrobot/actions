@@ -3,6 +3,12 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.12.0
+
+- `ansible-lint`: a project with no ansible-lint config of its own is now linted with a built-in
+  policy, `ansible-lint/policy/`, so several projects can share one without each holding a copy.
+  Before, such a project got ansible-lint's defaults. A project with its own config is unaffected.
+
 ## 0.11.2
 
 - `setup-uv`: the default uv is 0.14.0 (was 0.13.15). Inputs and outputs are unchanged.
