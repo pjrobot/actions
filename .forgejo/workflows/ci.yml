@@ -10,12 +10,14 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Every action lives in its own directory, so a change in any directory but tests/ and the CI
-# changes what a consumer gets, and needs a VERSION bump. Root files (docs, VERSION) never do.
+# Every action lives in its own directory, so a change in any directory but tests/, assets/ (the
+# README's images) and the CI changes what a consumer gets, and needs a VERSION bump. Root files
+# (docs, VERSION) never do.
 env:
   SHIPPED: |
     :(glob)*/**
     :(exclude)tests
+    :(exclude)assets
     :(exclude).forgejo
 
 # A merge fires `pull_request` and `push` on the same tree; serialise rather than cancel, so a
