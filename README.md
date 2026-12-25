@@ -1,4 +1,15 @@
-# actions
+<p align="center">
+  <img src="assets/icon.png" width="160" alt="">
+</p>
+
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)"
+            srcset="assets/title-light.svg">
+    <img src="assets/title-dark.svg"
+         height="48" alt="actions">
+  </picture>
+</h1>
 
 Small, generic composite actions for Forgejo Actions (and GitHub Actions), released together
 under one version. Each action does one job and assumes nothing about the repository calling it.
