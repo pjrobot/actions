@@ -3,6 +3,10 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.13.1
+
+- `secret-scan`: the default TruffleHog is 3.101.0 (was 3.100.2). Inputs and outputs are unchanged.
+
 ## 0.13.0
 
 - `setup-sops`: new. Installs a pinned sops from a download checked against its release's
