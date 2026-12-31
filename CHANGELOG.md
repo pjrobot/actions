@@ -3,6 +3,12 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.15.0
+
+- `setup-pnpm`: installs the pinned pnpm from npm instead of through corepack, on every Node
+  version. The `corepack-version` input, added in 0.14.0, is gone. A job that relied on this
+  action to enable corepack for something other than pnpm now has to do that itself.
+
 ## 0.14.0
 
 - `setup-pnpm`: works with Node 25 and later, which don't include corepack. When there is none, it
