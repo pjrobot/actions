@@ -2,8 +2,11 @@
 # Enable the pnpm that package.json's packageManager pins, through corepack, and report the
 # store directory: the cache step's path, or the store kept in $STORE_DIR when that is set.
 #
-# Run in the directory holding package.json. Needs node (with corepack) on PATH, as
-# actions/setup-node leaves it. Writes `store-path` to GITHUB_OUTPUT.
+# Run in the directory holding package.json. Needs node and npm on PATH, as actions/setup-node
+# leaves them. Writes `store-path` to GITHUB_OUTPUT.
+#
+# Node 25 and later don't include corepack, so corepack@$COREPACK_VERSION is installed from npm
+# when there is none.
 #
 # STORE_DIR, when set, must be an absolute path; it is created if missing. pnpm keeps one store
 # there for every lockfile, so the cache action, which saves a full copy per lockfile, is
@@ -31,7 +34,14 @@ if [[ ! "$pin" =~ ^pnpm@[0-9]+\.[0-9]+\.[0-9]+ ]]; then
   exit 1
 fi
 
-# Node 24 still ships corepack; it reads the pin above when pnpm first runs.
+# corepack reads the pin above when pnpm first runs.
+if ! command -v corepack > /dev/null; then
+  if [[ ! "${COREPACK_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "::error::this node has no corepack, and corepack-version is '${COREPACK_VERSION:-}', not x.y.z"
+    exit 1
+  fi
+  npm install --global --no-audit --no-fund --fetch-retries 5 "corepack@${COREPACK_VERSION}"
+fi
 corepack enable
 installed="pnpm@$(pnpm --version)"
 if [ "${pin%%+*}" != "$installed" ]; then

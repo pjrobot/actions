@@ -103,6 +103,49 @@ else
   fail "store-dir is created, and the store inside it is the output: $out"
 fi
 
+# A Node without corepack (25 and later): a PATH holding only what setup.sh needs, where the stub
+# npm "installs" the stub corepack.
+bare="$tmp/bare"
+mkdir -p "$bare"
+for tool in bash env node mkdir cp; do ln -s "$(command -v "$tool")" "$bare/$tool"; done
+cp "$bin/pnpm" "$bare/pnpm"
+cat > "$bare/npm" <<STUB
+#!/usr/bin/env bash
+echo "\$*" >> "\$NPM_LOG"
+cp "$bin/corepack" "$bare/corepack"
+STUB
+chmod +x "$bare/npm"
+export NPM_LOG="$tmp/npm.log"
+
+# run_bare <name> <corepack version>
+run_bare() {
+  local dir="$tmp/$1"
+  mkdir -p "$dir"
+  rm -f "$bare/corepack"
+  : > "$NPM_LOG"
+  printf '%s\n' '{"packageManager":"pnpm@11.18.0"}' > "$dir/package.json"
+  export COREPACK_LOG="$dir/corepack.log"
+  : > "$COREPACK_LOG"
+  set +e
+  out="$(cd "$dir" && PATH="$bare" FAKE_PNPM_VERSION=11.18.0 GITHUB_OUTPUT="$dir/github-output" \
+    STORE_DIR="" COREPACK_VERSION="$2" bash "$setup" 2>&1)"
+  local status=$?
+  set -e
+  return $status
+}
+
+if run_bare no-corepack 0.37.0 && grep -q 'corepack@0.37.0$' "$NPM_LOG" && grep -qx enable "$COREPACK_LOG"; then
+  pass "a node without corepack gets the pinned one"
+else
+  fail "a node without corepack gets the pinned one: $out"
+fi
+
+if ! run_bare bad-corepack latest && grep -q "not x.y.z" <<<"$out" && [ ! -s "$NPM_LOG" ]; then
+  pass "a corepack-version that isn't x.y.z is refused"
+else
+  fail "a corepack-version that isn't x.y.z is refused: $out"
+fi
+
 if ! STORE_DIR="relative/store" run relative '{"packageManager":"pnpm@11.18.0"}' 11.18.0 \
   && grep -q "not an absolute path" <<<"$out" && ! grep -q store-path "$gh_out"; then
   pass "a relative store-dir is refused"
