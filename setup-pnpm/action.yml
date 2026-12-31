@@ -1,7 +1,7 @@
 name: Set up pnpm
 description: >-
-  Set up Node from a version file, enable the pnpm that package.json's packageManager pins
-  (through corepack), restore the pnpm store from cache (or keep it in a directory that
+  Set up Node from a version file, install the pnpm that package.json's packageManager pins,
+  restore the pnpm store from cache (or keep it in a directory that
   outlives the job), and install the lockfile.
 
 inputs:
@@ -27,14 +27,6 @@ inputs:
     required: false
     default: ""
 
-  corepack-version:
-    description: >-
-      The corepack to install from npm when Node doesn't bring one, as Node 25 and later don't.
-      A corepack that came with Node is used as it is.
-    required: false
-    # renovate: datasource=npm depName=corepack
-    default: "0.37.0"
-
 outputs:
   store-path:
     description: >-
@@ -51,12 +43,11 @@ runs:
       with:
         node-version-file: ${{ inputs.working-directory }}/${{ inputs.node-version-file }}
     - id: pnpm
-      name: Enable the pinned pnpm
+      name: Install the pinned pnpm
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         STORE_DIR: ${{ inputs.store-dir }}
-        COREPACK_VERSION: ${{ inputs.corepack-version }}
       run: bash "${{ github.action_path }}/setup.sh"
     - if: inputs.store-dir == ''
       uses: https://data.forgejo.org/actions/cache@v6

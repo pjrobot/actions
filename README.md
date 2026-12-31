@@ -62,11 +62,10 @@ store-path, cache and install steps a job otherwise repeats.
 | `node-version-file` | `.node-version` | Node version file, relative to `working-directory` |
 | `install` | `"true"` | `"false"` stops after setup, for a job that installs its own way |
 | `store-dir` | `""` | Directory that keeps the pnpm store between jobs, in place of the cache action |
-| `corepack-version` | `0.37.0` | The corepack to install when Node doesn't include one (Node 25 and later) |
 
-Node comes from the version file through `actions/setup-node`. pnpm comes from corepack, which
-reads `package.json`'s `packageManager`; the action refuses a project without an exact
-`pnpm@x.y.z` pin there, and fails if corepack hands it a different pnpm, so the lockfile is
+Node comes from the version file through `actions/setup-node`. pnpm comes from npm, at
+the version in `package.json`'s `packageManager`; the action refuses a project without an exact
+`pnpm@x.y.z` pin there, and fails if a different pnpm is on `PATH`, so the lockfile is
 always read by the pnpm that wrote it. The pnpm store is restored and saved with
 `actions/cache`, keyed on the lockfile's hash, and the output `store-path` names it.
 
