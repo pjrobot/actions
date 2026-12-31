@@ -3,6 +3,11 @@
 Releases of this repository, newest first. A release is a tag, `v<version>`, and covers every
 action in it.
 
+## 0.14.0
+
+- `setup-pnpm`: works with Node 25 and later, which don't include corepack. When there is none, it
+  installs the version in the new `corepack-version` input from npm. With Node 24 nothing changes.
+
 ## 0.13.1
 
 - `secret-scan`: the default TruffleHog is 3.101.0 (was 3.100.2). Inputs and outputs are unchanged.

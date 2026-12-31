@@ -62,6 +62,7 @@ store-path, cache and install steps a job otherwise repeats.
 | `node-version-file` | `.node-version` | Node version file, relative to `working-directory` |
 | `install` | `"true"` | `"false"` stops after setup, for a job that installs its own way |
 | `store-dir` | `""` | Directory that keeps the pnpm store between jobs, in place of the cache action |
+| `corepack-version` | `0.37.0` | The corepack to install when Node doesn't include one (Node 25 and later) |
 
 Node comes from the version file through `actions/setup-node`. pnpm comes from corepack, which
 reads `package.json`'s `packageManager`; the action refuses a project without an exact
