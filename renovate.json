@@ -1,9 +1,5 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":dependencyDashboard"],
-  "timezone": "Europe/London",
-  "prConcurrentLimit": 5,
-  "prHourlyLimit": 0,
   "description": [
     "Pins inside the actions, and the actions this repo's own CI uses.",
     "A bump to a pin inside an action changes what consumers get, so its PR also needs a",
